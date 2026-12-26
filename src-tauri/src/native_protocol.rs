@@ -11,6 +11,10 @@ pub struct DownloadRequest {
     pub kind: String,
     pub request_id: String,
     pub url: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub expected_size: Option<u64>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub file_type: Option<String>,
 }
 
 #[derive(Debug, Serialize, Deserialize)]
@@ -25,8 +29,12 @@ pub fn reply(status: &str) -> Reply {
 }
 
 pub fn valid_request(request: &DownloadRequest) -> bool {
-    if request.version != 1 || request.kind != "download" || request.url.len() > 16_384
+    if request.version != 1 || !matches!(request.kind.as_str(), "download" | "capture") || request.url.len() > 16_384
         || !uuid::Uuid::parse_str(&request.request_id).is_ok_and(|id| id.get_version_num() == 4) {
+        return false;
+    }
+    if request.kind == "capture" && (!request.expected_size.is_some_and(|n| n > 0)
+        || !request.file_type.as_deref().is_some_and(|t| matches!(t, "pdf" | "zip" | "png" | "jpg" | "jpeg" | "mp4" | "mp3"))) {
         return false;
     }
     match reqwest::Url::parse(&request.url) {
@@ -72,7 +80,7 @@ mod tests {
             ("javascript:alert(1)", false),
             ("https://user:pass@example.com/", false),
         ] {
-            assert_eq!(valid_request(&DownloadRequest { version: 1, kind: "download".into(), request_id: uuid::Uuid::new_v4().to_string(), url: url.into() }), valid);
+            assert_eq!(valid_request(&DownloadRequest { version: 1, kind: "download".into(), request_id: uuid::Uuid::new_v4().to_string(), url: url.into(), expected_size: None, file_type: None }), valid);
         }
         let mut data = Vec::new();
         write_frame(&mut data, &reply("accepted")).unwrap();

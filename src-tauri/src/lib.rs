@@ -6,6 +6,8 @@ mod native_protocol;
 mod native_pipe;
 #[cfg(windows)]
 mod browser_bridge;
+#[cfg(windows)]
+mod capture_verify;
 
 mod drives;
 mod engine;

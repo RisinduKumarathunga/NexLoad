@@ -43,3 +43,5 @@ api.contextMenus.onClicked.addListener(async (info) => {
     if (api.runtime.lastError) showError("The browser could not start the download either.");
   });
 });
+
+if (chrome.runtime.getManifest().action?.default_popup) importScripts("capture.js");

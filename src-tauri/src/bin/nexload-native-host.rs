@@ -72,7 +72,7 @@ async fn connect(name: &str, allow_launch: bool) -> std::io::Result<tokio::net::
 #[cfg(windows)]
 async fn exchange(mut client: tokio::net::windows::named_pipe::NamedPipeClient, frame: &[u8]) -> std::io::Result<native_protocol::Reply> {
     use tokio::{io::{AsyncReadExt, AsyncWriteExt}, time::{timeout, Duration}};
-    timeout(Duration::from_secs(12), async {
+    timeout(Duration::from_secs(35), async {
         client.write_u32_le(frame.len() as u32).await?;
         client.write_all(frame).await?;
         client.flush().await?;
@@ -83,7 +83,7 @@ async fn exchange(mut client: tokio::net::windows::named_pipe::NamedPipeClient, 
         let mut data = vec![0; size];
         client.read_exact(&mut data).await?;
         let reply: native_protocol::Reply = serde_json::from_slice(&data)?;
-        if reply.version != 1 || !matches!(reply.status.as_str(), "accepted" | "invalid" | "rejected") {
+        if reply.version != 1 || !matches!(reply.status.as_str(), "accepted" | "verified" | "unverified" | "invalid" | "rejected") {
             return Err(std::io::Error::new(std::io::ErrorKind::InvalidData, "Invalid reply"));
         }
         Ok(reply)

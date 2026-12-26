@@ -16,7 +16,7 @@ pub fn start(engine: Engine) {
                 eprintln!("Browser integration pipe connection failed: {error}");
                 break;
             }
-            let result = timeout(Duration::from_secs(10), async {
+            let result = timeout(Duration::from_secs(30), async {
                 let size = pipe.read_u32_le().await? as usize;
                 if size == 0 || size > native_protocol::MAX_FRAME {
                     return Ok::<_, std::io::Error>(native_protocol::reply("invalid"));
@@ -26,9 +26,20 @@ pub fn start(engine: Engine) {
                 let request = serde_json::from_slice::<DownloadRequest>(&data);
                 let response = match request {
                     Ok(request) if native_protocol::valid_request(&request) => {
+                        if request.kind == "capture" {
+                            let id = uuid::Uuid::parse_str(&request.request_id).expect("validated request ID").to_string();
+                            let existing = engine.shared.inner.lock().unwrap().downloads.iter().find(|entry| entry.id == id)
+                                .map(|entry| reqwest::Url::parse(&request.url).is_ok_and(|url| entry.url == url.as_str()));
+                            if let Some(matches) = existing {
+                                return Ok(native_protocol::reply(if matches { "verified" } else { "rejected" }));
+                            }
+                        }
+                        if request.kind == "capture" && !crate::capture_verify::verify(&engine.shared.client, &request).await {
+                            return Ok(native_protocol::reply("unverified"));
+                        }
                         let id = uuid::Uuid::parse_str(&request.request_id).expect("validated request ID");
                         match engine.add_download_with_id(request.url, None, id).await {
-                            Ok(_) => native_protocol::reply("accepted"),
+                            Ok(_) => native_protocol::reply(if request.kind == "capture" { "verified" } else { "accepted" }),
                             Err(_) => native_protocol::reply("rejected"),
                         }
                     }

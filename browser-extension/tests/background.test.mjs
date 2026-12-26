@@ -10,6 +10,7 @@ function setup(reply, error) {
   const downloads = [], notices = [], messages = [], menus = [];
   const chrome = {
     runtime: {
+      getManifest: () => ({}),
       onInstalled: { addListener: (fn) => { installed = fn; } },
       lastError: error ? { message: error } : undefined,
       sendNativeMessage: (host, message, cb) => { messages.push({ host, message }); cb(reply); }
