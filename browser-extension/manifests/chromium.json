@@ -1,0 +1,20 @@
+{
+  "manifest_version": 3,
+  "name": "NexLoad",
+  "version": "1.0.0",
+  "description": "Send links, images and videos to NexLoad.",
+  "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEArgQdQIrwzb5NFkE4Eq3z/cJmO1mn44ttdReN6E4dLrh/NdF/p3piiDavm1ThxwXVwEcGuwP8mTR6W0oibwIQ7C8tUtN4aYD6BjycPySfIoSpNl7SJwTR0QE3sjCDByST55TsAatI/uTIsOsLaVqchWcQfhAta3XhdM7tzH0bxX6GSwLPJlOqxJ0swppjaJNdL01PtCo+LnMX0FwoEYECReZJLIjdA1a7szHNLxOJNrtPhV6jn5Z3URc0lCO8TeFazIUq5cunomW+I0CKLEAk4shzTPkIZy6iQKAdGkaxsmJCGEzkJf74gJmUxJy0oVg/EdvW/MOlx4VrGX4QDGcGEwIDAQAB",
+  "permissions": [
+    "contextMenus",
+    "nativeMessaging",
+    "downloads",
+    "notifications"
+  ],
+  "background": {
+    "service_worker": "background.js"
+  },
+  "icons": {
+    "48": "icon.png",
+    "128": "icon.png"
+  }
+}

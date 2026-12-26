@@ -1,0 +1,32 @@
+:root {
+  --bg: #0e1116;
+  --panel: #151a22;
+  --panel-raised: #1a2029;
+  --field: #0b0e13;
+  --border: #333d4c;
+  --border-soft: #232b37;
+  --text: #e8ecf2;
+  --muted: #8d98a8;
+
+  --blue: #4cc2ff;
+  --green: #5fdd9d;
+  --yellow: #ffc35c;
+  --red: #ff7a90;
+  --violet: #7c83ff;
+  --orange: #ff9f43;
+  --purple: #b98cff;
+
+  --active-bg: #1c3a52;
+  --hover-bg: rgba(232, 236, 242, 0.04);
+  --selected-bg: rgba(76, 194, 255, 0.08);
+  --on-accent: #06121c;
+
+  --radius-lg: 18px;
+  --radius: 12px;
+  --radius-sm: 8px;
+
+  --sidebar-width: 260px;
+  --font: "Inter Variable", "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
+
+  --ease-out: cubic-bezier(0.2, 0.8, 0.2, 1);
+}

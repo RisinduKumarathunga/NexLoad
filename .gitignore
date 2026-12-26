@@ -1,0 +1,30 @@
+# dependencies
+/node_modules
+
+# build output
+/dist
+/src-tauri/target
+/src-tauri/gen
+
+# debug
+npm-debug.log*
+
+# env files
+.env*
+
+# vercel
+.vercel
+
+# typescript
+*.tsbuildinfo
+
+# editors / OS
+.DS_Store
+
+/browser-extension/dist/
+/.native-host-test/
+
+node_modules/
+dist/
+src-tauri/target/
+.env

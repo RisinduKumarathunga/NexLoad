@@ -1,0 +1,14 @@
+{
+  "bundle": {
+    "resources": {
+      "target/release/nexload-native-host.exe": "nexload-native-host.exe",
+      "windows/nexload-register.ps1": "nexload-register.ps1"
+    },
+    "windows": {
+      "nsis": {
+        "installMode": "currentUser",
+        "installerHooks": "./windows/hooks.nsh"
+      }
+    }
+  }
+}
