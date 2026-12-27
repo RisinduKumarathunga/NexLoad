@@ -29,11 +29,11 @@ pub fn reply(status: &str) -> Reply {
 }
 
 pub fn valid_request(request: &DownloadRequest) -> bool {
-    if request.version != 1 || !matches!(request.kind.as_str(), "download" | "capture") || request.url.len() > 16_384
+    if request.version != 1 || !matches!(request.kind.as_str(), "download" | "capture" | "focus") || request.url.len() > 16_384
         || !uuid::Uuid::parse_str(&request.request_id).is_ok_and(|id| id.get_version_num() == 4) {
         return false;
     }
-    if request.kind == "capture" && (!request.expected_size.is_some_and(|n| n > 0)
+    if request.kind == "capture" && (request.expected_size.is_some_and(|n| n == 0)
         || !request.file_type.as_deref().is_some_and(|t| matches!(t, "pdf" | "zip" | "png" | "jpg" | "jpeg" | "mp4" | "mp3"))) {
         return false;
     }

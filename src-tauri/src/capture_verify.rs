@@ -2,13 +2,13 @@ use crate::native_protocol::DownloadRequest;
 use futures_util::StreamExt;
 
 pub async fn verify(client: &reqwest::Client, request: &DownloadRequest) -> bool {
-    let (Some(size), Some(kind)) = (request.expected_size, request.file_type.as_deref()) else { return false; };
+    let Some(kind) = request.file_type.as_deref() else { return false; };
     let response = match client.get(&request.url).header(reqwest::header::ACCEPT_ENCODING, "identity")
         .timeout(std::time::Duration::from_secs(12)).send().await {
         Ok(response) if response.status() == reqwest::StatusCode::OK => response,
         _ => return false,
     };
-    if response.content_length() != Some(size) { return false; }
+    if !response.content_length().is_some_and(|size| size > 0 && request.expected_size.is_none_or(|expected| expected == size)) { return false; }
     let mime = response.headers().get(reqwest::header::CONTENT_TYPE)
         .and_then(|v| v.to_str().ok()).unwrap_or("")
         .split(';').next().unwrap_or("").trim().to_ascii_lowercase();
