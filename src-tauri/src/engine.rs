@@ -27,6 +27,7 @@ pub(crate) struct TaskSlot {
 }
 
 pub(crate) struct Inner {
+    pub(crate) update_installing: bool,
     pub(crate) revision: u64,
     pub(crate) next_run_id: u64,
     pub(crate) settings: Settings,
@@ -472,6 +473,7 @@ impl Engine {
 
         let shared = Arc::new(Shared {
             inner: Mutex::new(Inner {
+                update_installing: false,
                 revision: 0,
                 next_run_id: 0,
                 settings,
@@ -631,6 +633,7 @@ impl Engine {
         let public;
         {
             let mut inner = self.shared.inner.lock().unwrap();
+            if inner.update_installing { return Err("An update is being installed. Try again after restarting.".into()); }
             let id = request_id.to_string();
             if let Some(existing) = inner.downloads.iter().find(|entry| entry.id == id) {
                 return if existing.url == url {
@@ -743,6 +746,7 @@ impl Engine {
         let mut changed = false;
         {
             let mut inner = self.shared.inner.lock().unwrap();
+            if inner.update_installing { return Err("An update is being installed. Try again after restarting.".into()); }
             let mut seen = HashSet::new();
             for id in ids {
                 if !seen.insert(id.clone()) {
@@ -843,6 +847,22 @@ impl Engine {
 
     pub fn get_settings(&self) -> Settings {
         self.shared.inner.lock().unwrap().settings.clone()
+    }
+
+    // The same queue lock protects both admission and the installation gate.
+    pub fn begin_update(&self) -> Result<(), String> {
+        let mut inner = self.shared.inner.lock().unwrap();
+        if inner.update_installing { return Err("An update is already being installed.".into()); }
+        if inner.downloads.iter().any(|d| matches!(d.status, DownloadStatus::Queued | DownloadStatus::Downloading))
+            || !inner.tasks.is_empty() || inner.worker_locks.values().any(|lock| lock.try_lock().is_err()) {
+            return Err("Finish or pause active downloads before installing an update.".into());
+        }
+        inner.update_installing = true;
+        Ok(())
+    }
+
+    pub fn end_update(&self) {
+        self.shared.inner.lock().unwrap().update_installing = false;
     }
 
     pub async fn record_autostart(&self, enabled: bool) -> Result<(), String> {

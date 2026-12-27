@@ -2,7 +2,7 @@ import { useState } from "react";
 import { store } from "../lib/store";
 import { Dialog } from "./Dialog";
 
-export function LinkPreview({ links, title = "Preview downloads", onClose }: { links: string[]; title?: string; onClose: () => void }) {
+export function LinkPreview({ links, title = "Preview downloads", onClose, onAdded }: { links: string[]; title?: string; onClose: () => void; onAdded?: () => void }) {
   const [remaining, setRemaining] = useState(links);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -13,7 +13,7 @@ export function LinkPreview({ links, title = "Preview downloads", onClose }: { l
     try {
       for (; index < remaining.length; index++) await store.addDownload({ url: remaining[index] });
       store.notify("info", `Added ${index} downloads.`);
-      onClose();
+      (onAdded ?? onClose)();
     } catch (e) {
       setRemaining(remaining.slice(index));
       setError(`Could not add the remaining links. ${String(e)}`);

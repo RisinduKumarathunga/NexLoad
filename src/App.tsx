@@ -2,6 +2,7 @@ import { Activity, useState } from "react";
 import type { ViewFilter } from "./types";
 import { store, useAppState } from "./lib/store";
 import { useSpeedHistory } from "./hooks/useSpeedHistory";
+import { useUpdates, UpdatePrompt } from "./components/Updates";
 import { DropLinks } from "./components/DropLinks";
 import { ClipboardPrompt } from "./components/ClipboardPrompt";
 import { DownloadsView } from "./components/DownloadsView";
@@ -11,6 +12,7 @@ import { Sidebar } from "./components/Sidebar";
 
 export function App() {
   const state = useAppState();
+  const updates = useUpdates(state.ready);
   const [filter, setFilter] = useState<ViewFilter>({ kind: "queue", value: "all" });
   const [settingsOpen, setSettingsOpen] = useState(false);
 
@@ -43,7 +45,7 @@ export function App() {
           </p>
         )}
         {state.ready && state.settings && settingsOpen && (
-          <SettingsPage
+          <SettingsPage onCheckUpdates={updates.check}
             onGetStartup={store.getStartupState}
             onSetStartup={store.setStartupState}
             settings={state.settings}
@@ -65,6 +67,7 @@ export function App() {
         )}
       </main>
 
+      <UpdatePrompt updates={updates} activeDownloads={state.downloads.some(d => d.status === "queued" || d.status === "downloading")} />
       <DropLinks enabled={state.ready} />
       <ClipboardPrompt enabled={!!state.settings?.clipboardMonitor} />
       <Notices notices={state.notices} onDismiss={(id) => store.dismiss(id)} />

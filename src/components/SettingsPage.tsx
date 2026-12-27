@@ -8,6 +8,7 @@ import { Select } from "./Select";
 import { SettingRow, SettingsSection } from "./SettingsSection";
 
 interface SettingsPageProps {
+  onCheckUpdates: () => void;
   settings: Settings;
   onSave: (next: Settings) => Promise<boolean>;
   onGetStartup: () => Promise<StartupState>;
@@ -33,7 +34,7 @@ function proxyError(mode: ProxyMode, url: string): string | null {
   return null;
 }
 
-export function SettingsPage({ settings, onSave, onGetStartup, onSetStartup }: SettingsPageProps) {
+export function SettingsPage({ settings, onSave, onGetStartup, onSetStartup, onCheckUpdates }: SettingsPageProps) {
   const [draft, setDraft] = useState<Settings>(settings);
   const [saving, setSaving] = useState(false);
   const [status, setStatus] = useState("");
@@ -94,6 +95,7 @@ export function SettingsPage({ settings, onSave, onGetStartup, onSetStartup }: S
       <h1 className="settings-title">Settings</h1>
 
       <SettingsSection id="settings-general" title="General">
+        <SettingRow label="App updates" htmlFor="check-updates"><button id="check-updates" type="button" className="button" onClick={onCheckUpdates}>Check for updates</button></SettingRow>
         <SettingRow label="Start NexLoad with Windows" htmlFor="set-startup"
           hint="Starts in the system tray when you sign in." error={startup?.error}>
           <Checkbox

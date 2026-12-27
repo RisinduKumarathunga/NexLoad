@@ -17,6 +17,7 @@ mod models;
 mod startup;
 mod file_tools;
 mod clipboard;
+mod updates;
 mod storage;
 mod transfer;
 #[cfg(test)]
@@ -225,6 +226,8 @@ pub fn run() {
             .arg(startup::STARTUP_ARG)
             .build(),
     );
+    #[cfg(windows)]
+    let builder = builder.plugin(tauri_plugin_updater::Builder::new().build());
     let app = builder
         // Opening and revealing files is done from Rust in the commands above. The plugin's
         // JavaScript link handler is disabled and no `opener:*` permission is granted to the
@@ -261,6 +264,7 @@ pub fn run() {
                     eprintln!("{error}");
                 }
             }
+            app.manage(updates::UpdateState::default());
             app.manage(engine.clone());
             engine.start();
             #[cfg(windows)]
@@ -294,6 +298,8 @@ pub fn run() {
             save_settings,
             set_download_limit,
             list_drives,
+            updates::check_update,
+            updates::install_update,
             clipboard_file_link,
             scan_download_defender,
             download_sha256,

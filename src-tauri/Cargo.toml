@@ -4,7 +4,7 @@ version = "1.0.0"
 description = "NexLoad download manager"
 edition = "2021"
 default-run = "nexload"
-rust-version = "1.90"
+rust-version = "1.94"
 
 [lib]
 name = "nexload_lib"
@@ -32,6 +32,7 @@ tauri-plugin-single-instance = "2"
 
 [target.'cfg(windows)'.dependencies]
 tauri-plugin-autostart = "2"
+tauri-plugin-updater = "2"
 windows-sys = { version = "0.61", features = ["Win32_Foundation", "Win32_Storage_FileSystem", "Win32_Security", "Win32_Security_Authorization", "Win32_System_Threading", "Win32_System_DataExchange", "Win32_System_Memory", "Win32_UI_Shell", "Win32_System_Pipes", "Win32_UI_WindowsAndMessaging"] }
 
 [profile.release]

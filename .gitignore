@@ -9,6 +9,10 @@
 # debug
 npm-debug.log*
 
+# Private signing keys
+*.key
+*.pem
+
 # env files
 .env*
 

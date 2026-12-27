@@ -57,6 +57,7 @@ pub(crate) fn test_shared(dir: &Path) -> (Arc<Shared>, mpsc::UnboundedReceiver<U
         .unwrap();
     let shared = Arc::new(Shared {
         inner: Mutex::new(Inner {
+            update_installing: false,
             revision: 0,
             next_run_id: 0,
             settings,
@@ -1156,4 +1157,26 @@ async fn http_error_marks_download_failed_without_creating_file() {
     assert!(!dir.join("missing.bin").exists());
     drop(server);
     let _ = fs::remove_dir_all(&dir);
+}
+
+
+#[tokio::test]
+async fn update_gate_preserves_queue_and_rejects_new_work() {
+    let (shared, _) = test_shared(std::path::Path::new("unused-update-test"));
+    let engine = crate::engine::Engine { shared: shared.clone() };
+    {
+        let mut inner = shared.inner.lock().unwrap();
+        inner.downloads.push(queued_entry("queued", "https://example.com/a", std::path::Path::new("unused-update-test"), "a"));
+    }
+    assert!(engine.begin_update().is_err());
+    shared.inner.lock().unwrap().downloads[0].status = crate::models::DownloadStatus::Downloading;
+    assert!(engine.begin_update().is_err());
+    shared.inner.lock().unwrap().downloads[0].status = crate::models::DownloadStatus::Paused;
+    assert!(engine.begin_update().is_ok());
+    assert!(engine.add_download("https://example.com/b".into(), None).await.is_err());
+    assert!(engine.resume(vec!["queued".into()]).await.is_err());
+    assert_eq!(shared.inner.lock().unwrap().downloads.len(), 1);
+    engine.end_update();
+    assert!(engine.begin_update().is_ok());
+    engine.end_update();
 }

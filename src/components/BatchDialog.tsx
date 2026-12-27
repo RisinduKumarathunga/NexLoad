@@ -12,7 +12,7 @@ export function BatchDialog({ onClose }: { onClose: () => void }) {
     if (result.error) setError(result.error);
     else { setError(""); setLinks(result.links); }
   };
-  if (links) return <LinkPreview links={links} title="Preview batch downloads" onClose={() => setLinks(null)} />;
+  if (links) return <LinkPreview links={links} title="Preview batch downloads" onAdded={onClose} onClose={() => setLinks(null)} />;
   return <Dialog title="Batch download" onClose={onClose}>
     <div className="dialog-form">
       <label className="field"><span className="field-label">Links or patterns</span>
