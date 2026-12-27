@@ -4,7 +4,9 @@
 
 <br>
 
-[![Download](https://img.shields.io/badge/Download-Latest_Release-22d3ee?style=for-the-badge&logo=windows&logoColor=white&labelColor=0d1117)](https://github.com/RisinduKumarathunga/NexLoad/releases/latest)
+<a href="https://github.com/RisinduKumarathunga/NexLoad/releases/latest"><img src="assets/download.svg" width="300" alt="Download latest release"></a>
+<br>
+
 ![Tauri](https://img.shields.io/badge/Tauri-8b5cf6?style=for-the-badge&logo=tauri&logoColor=white&labelColor=0d1117)
 ![Rust](https://img.shields.io/badge/Rust-f74c00?style=for-the-badge&logo=rust&logoColor=white&labelColor=0d1117)
 ![React](https://img.shields.io/badge/React-61dafb?style=for-the-badge&logo=react&logoColor=white&labelColor=0d1117)
@@ -14,17 +16,13 @@
 
 </div>
 
----
+<img src="assets/divider.svg" width="100%" alt="">
 
 ## ✨ Features
 
-| | |
-|---|---|
-| 📥 **Smart queue** | Configurable concurrency and speed limits |
-| 🌐 **Browser integration** | Chromium-based browsers and Firefox |
-| 🛡️ **File safety** | SHA-256 verification and Microsoft Defender scans for completed files |
-| 🖱️ **Quick add** | Optional clipboard prompts, link and text-list drag and drop, batch ranges |
-| 🚀 **Windows friendly** | Tray startup and signed application updates when configured |
+<img src="assets/features.svg" width="100%" alt="Smart queue: Configurable concurrency and speed limits; Browser integration: Chromium-based browsers and Firefox; File safety: SHA-256 verification and Microsoft Defender scans for completed files; Quick add: Optional clipboard prompts, link and text-list drag and drop, batch ranges; Windows friendly: Tray startup and signed application updates when configured">
+
+<img src="assets/divider.svg" width="100%" alt="">
 
 ## 🛠️ Development
 
@@ -47,12 +45,18 @@ cargo test --manifest-path src-tauri/Cargo.toml --lib
 
 </details>
 
+<img src="assets/divider.svg" width="100%" alt="">
+
 ## 📦 Windows installer and browser integration
 
 Signed release builds require the updater configuration and signing key described in [the release guide](docs-updates.md). The release script builds the app and native host together and creates an NSIS installer.
 
 For browser extension setup, capture behavior, registration and browser-specific testing, see [Browser integration](browser-extension/README.md). Load the matching extension build and install the matching desktop application and native host.
 
+<img src="assets/divider.svg" width="100%" alt="">
+
 ## 📄 License
 
 NexLoad is available under the [MIT License](LICENSE). Dependencies retain their respective licenses.
+
+<a href="https://github.com/RisinduKumarathunga"><img src="assets/footer.svg" width="100%" alt="Developed by Risindu Kumarathunga"></a>
