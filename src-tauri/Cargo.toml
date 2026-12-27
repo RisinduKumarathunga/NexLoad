@@ -1,6 +1,6 @@
 [package]
 name = "nexload"
-version = "1.0.0"
+version = "1.0.1"
 description = "NexLoad download manager"
 edition = "2021"
 default-run = "nexload"
