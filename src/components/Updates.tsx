@@ -7,6 +7,7 @@ interface UpdateInfo { configured: boolean; version: string | null; notes: strin
 export function useUpdates(ready: boolean) {
   const [info, setInfo] = useState<UpdateInfo | null>(null);
   const [message, setMessage] = useState("");
+  const [checkStatus, setCheckStatus] = useState("Not checked yet.");
   const [busy, setBusy] = useState(false);
   const checking = useRef(false);
   const installing = useRef(false);
@@ -14,17 +15,24 @@ export function useUpdates(ready: boolean) {
   const check = useCallback(async (manual = true) => {
     if (checking.current || installing.current) return;
     checking.current = true;
-    if (manual) { setBusy(true); setMessage("Checking for updates…"); }
+    setBusy(true);
+    if (manual) setCheckStatus("Checking for updates…");
     try {
       const result = await invoke<UpdateInfo>("check_update");
-      if (result.version && (manual || dismissed.current !== result.version)) {
-        setInfo(result); setMessage("");
-      } else if (manual) {
-        setInfo(null);
-        setMessage(result.configured ? "NexLoad is up to date." : "The GitHub update channel has not been configured.");
+      if (!result.configured) {
+        setCheckStatus("Updates are not configured. Set the GitHub repository and public signing key.");
+        if (manual) setInfo(null);
+      } else if (result.version) {
+        setCheckStatus(`Update available: ${result.version}`);
+        if (manual || dismissed.current !== result.version) { setInfo(result); setMessage(""); }
+      } else {
+        setCheckStatus("NexLoad is up to date.");
+        if (manual) setInfo(null);
       }
-    } catch (e) { if (manual) { setInfo(null); setMessage("Update check failed: " + String(e)); } }
-    finally { checking.current = false; if (manual) setBusy(false); }
+    } catch (e) {
+      setCheckStatus(String(e));
+      if (manual) setInfo(null);
+    } finally { checking.current = false; setBusy(false); }
   }, []);
   useEffect(() => {
     if (!ready) return;
@@ -44,21 +52,21 @@ export function useUpdates(ready: boolean) {
     catch (e) { setMessage(String(e)); }
     finally { installing.current = false; setBusy(false); }
   };
-  return { info, message, busy, check: () => void check(true), close, install };
+  return { info, message, checkStatus, busy, check: () => void check(true), close, install };
 }
 
 type Updates = ReturnType<typeof useUpdates>;
 export function UpdatePrompt({ updates, activeDownloads }: { updates: Updates; activeDownloads: boolean }) {
-  if (!updates.info?.version && !updates.message) return null;
-  return <Dialog title={updates.info?.version ? "NexLoad update available" : "App updates"} onClose={updates.close}>
+  if (!updates.info?.version) return null;
+  return <Dialog title="NexLoad update available" onClose={updates.close}>
     <div className="dialog-form">
-      {updates.info?.version && <p>Version {updates.info.version} is available. Install it now?</p>}
-      {updates.info?.notes && <p style={{ whiteSpace: "pre-wrap", maxHeight: 200, overflow: "auto" }}>{updates.info.notes}</p>}
-      {activeDownloads && updates.info?.version && <p>Finish or pause queued and active downloads before installing.</p>}
-      {updates.message && <p role="status">{updates.message}</p>}
+      <p>Version {updates.info.version} is available. Install it now?</p>
+      {updates.info.notes && <p style={{ whiteSpace: "pre-wrap", maxHeight: 200, overflow: "auto" }}>{updates.info.notes}</p>}
+      {activeDownloads && <p>Finish or pause queued and active downloads before installing.</p>}
+      {updates.message && <p role="alert">{updates.message}</p>}
       {updates.busy && <p role="status">Working…</p>}
-      <div className="dialog-actions"><button className="button" disabled={updates.busy} onClick={updates.close}>{updates.info?.version ? "Later" : "Close"}</button>
-        {updates.info?.version && <button className="button button-primary" disabled={updates.busy || activeDownloads} onClick={() => void updates.install()}>Install update</button>}
+      <div className="dialog-actions"><button className="button" disabled={updates.busy} onClick={updates.close}>Later</button>
+        <button className="button button-primary" disabled={updates.busy || activeDownloads} onClick={() => void updates.install()}>Install update</button>
       </div>
     </div>
   </Dialog>;

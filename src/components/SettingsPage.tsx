@@ -9,6 +9,8 @@ import { SettingRow, SettingsSection } from "./SettingsSection";
 
 interface SettingsPageProps {
   onCheckUpdates: () => void;
+  updateStatus: string;
+  updateBusy: boolean;
   settings: Settings;
   onSave: (next: Settings) => Promise<boolean>;
   onGetStartup: () => Promise<StartupState>;
@@ -34,7 +36,7 @@ function proxyError(mode: ProxyMode, url: string): string | null {
   return null;
 }
 
-export function SettingsPage({ settings, onSave, onGetStartup, onSetStartup, onCheckUpdates }: SettingsPageProps) {
+export function SettingsPage({ settings, onSave, onGetStartup, onSetStartup, onCheckUpdates, updateStatus, updateBusy }: SettingsPageProps) {
   const [draft, setDraft] = useState<Settings>(settings);
   const [saving, setSaving] = useState(false);
   const [status, setStatus] = useState("");
@@ -95,7 +97,6 @@ export function SettingsPage({ settings, onSave, onGetStartup, onSetStartup, onC
       <h1 className="settings-title">Settings</h1>
 
       <SettingsSection id="settings-general" title="General">
-        <SettingRow label="App updates" htmlFor="check-updates"><button id="check-updates" type="button" className="button" onClick={onCheckUpdates}>Check for updates</button></SettingRow>
         <SettingRow label="Start NexLoad with Windows" htmlFor="set-startup"
           hint="Starts in the system tray when you sign in." error={startup?.error}>
           <Checkbox
@@ -218,6 +219,14 @@ export function SettingsPage({ settings, onSave, onGetStartup, onSetStartup, onC
             />
           </SettingRow>
         )}
+      </SettingsSection>
+
+      <SettingsSection id="settings-about" title="About">
+        <SettingRow label="NexLoad updates" htmlFor="check-updates">
+          <div><button id="check-updates" type="button" className="button" disabled={updateBusy} onClick={onCheckUpdates}>Check for updates</button>
+            <p role="status" aria-live="polite" style={{ overflowWrap: "anywhere" }}>{updateStatus}</p>
+          </div>
+        </SettingRow>
       </SettingsSection>
 
       <div className="settings-footer">

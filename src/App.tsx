@@ -45,7 +45,7 @@ export function App() {
           </p>
         )}
         {state.ready && state.settings && settingsOpen && (
-          <SettingsPage onCheckUpdates={updates.check}
+          <SettingsPage onCheckUpdates={updates.check} updateStatus={updates.checkStatus} updateBusy={updates.busy}
             onGetStartup={store.getStartupState}
             onSetStartup={store.setStartupState}
             settings={state.settings}
