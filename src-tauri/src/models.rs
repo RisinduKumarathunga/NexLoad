@@ -118,6 +118,8 @@ pub struct ProgressEvent {
 pub struct Settings {
     #[serde(default = "default_capture_types")]
     pub capture_types: Vec<String>,
+    #[serde(default)]
+    pub capture_types_version: u8,
     pub start_with_system: bool,
     pub notify_on_complete: bool,
     pub theme: String,
@@ -132,12 +134,13 @@ pub struct Settings {
 }
 
 pub const CAPTURE_TYPES: &[&str] = &["pdf", "zip", "rar", "7z", "png", "jpg", "jpeg", "mp4", "mp3", "webm", "wav", "flac"];
-fn default_capture_types() -> Vec<String> { ["pdf", "zip", "mp4"].map(str::to_owned).to_vec() }
+fn default_capture_types() -> Vec<String> { ["pdf", "zip", "rar", "7z", "mp4"].map(str::to_owned).to_vec() }
 
 impl Settings {
     pub fn with_defaults(save_dir: String) -> Self {
         Self {
             capture_types: default_capture_types(),
+            capture_types_version: 1,
             start_with_system: true,
             notify_on_complete: true,
             theme: "dark".into(),
@@ -153,6 +156,11 @@ impl Settings {
     }
 
     pub fn normalized(mut self) -> Self {
+        // Upgrade the previous untouched default selection. Preserve customized lists.
+        if self.capture_types_version == 0 {
+            if self.capture_types == ["pdf", "zip", "mp4"] { self.capture_types = default_capture_types(); }
+            self.capture_types_version = 1;
+        }
         self.capture_types = CAPTURE_TYPES.iter().filter(|t| self.capture_types.iter().any(|v| v.trim().trim_start_matches('.').eq_ignore_ascii_case(t))).map(|t| t.to_string()).collect();
         self.save_dir = self.save_dir.trim().to_string();
         self.proxy_url = self.proxy_url.trim().to_string();
@@ -408,6 +416,18 @@ mod tests {
         let mut segments = build_segments(2 * 1_048_576);
         segments[0].downloaded = segments[0].len() + 1;
         assert!(!segments_are_valid(&segments, 2 * 1_048_576));
+    }
+
+    #[test]
+    fn upgrades_legacy_capture_defaults_and_preserves_custom_lists() {
+        let mut defaults = Settings::with_defaults("downloads".into());
+        defaults.capture_types_version = 0;
+        defaults.capture_types = ["pdf", "zip", "mp4"].map(str::to_owned).to_vec();
+        assert!(defaults.normalized().capture_types.contains(&"rar".to_string()));
+        let mut custom = Settings::with_defaults("downloads".into());
+        custom.capture_types_version = 0;
+        custom.capture_types = vec!["pdf".into()];
+        assert_eq!(custom.normalized().capture_types, vec!["pdf"]);
     }
 
     #[test]

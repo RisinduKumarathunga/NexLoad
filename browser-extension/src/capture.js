@@ -1,7 +1,7 @@
 // Brave calls this hook before showing its Save As dialog.
 if (api.runtime.getManifest().permissions.includes("downloads")) {
   const captureTypes = ["pdf", "zip", "rar", "7z", "png", "jpg", "jpeg", "mp4", "mp3", "webm", "wav", "flac"];
-  const captureDefaults = { enabled: true, minMB: 0, types: ["pdf", "zip", "mp4"] };
+  const captureDefaults = { enabled: true, minMB: 0, types: ["pdf", "zip", "rar", "7z", "mp4"] };
   let logQueue = Promise.resolve();
   function report(reason) {
     console.info("NexLoad capture:", reason);
@@ -38,7 +38,7 @@ if (api.runtime.getManifest().permissions.includes("downloads")) {
       await api.storage.local.set({ syncedCaptureTypes: sync.capture_types });
       if (!sync.capture_types.includes(type)) return await skip("File type is not selected.");
       const request = { version: 1, kind: "capture", request_id: crypto.randomUUID(),
-        url: url.href, file_type: type, context: await browserContext(url.href, item.referrer) };
+        url: url.href, file_type: type, context: await downloadContext(url.href, item.referrer) };
       if (size !== null) request.expected_size = size;
       let reply = await sendToHost(request);
       if (reply?.status === "unknown") reply = await sendToHost(request);

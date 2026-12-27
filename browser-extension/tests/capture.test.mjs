@@ -19,7 +19,7 @@ async function run(overrides = {}, response = "verified", settings) {
     }
   };
   const sendToHost=async req => { calls.push(req.kind); return req.kind==="settings" ? {version:1,status:"settings",capture_types:["pdf","zip","mp4"]} : {version:1,status:response}; };
-  vm.runInNewContext(source,{api,sendToHost,browserContext:async()=>({}),URL,crypto:webcrypto,console:{info(){}}});
+  vm.runInNewContext(source,{api,sendToHost,downloadContext:async()=>({}),URL,crypto:webcrypto,console:{info(){}}});
   let suggested=0;
   assert.equal(listener({id:1,url:"https://example.com/file.pdf",filename:"file.pdf",totalBytes:1024,...overrides},()=>{suggested++;calls.push("suggest");}),true);
   for(let i=0;i<12;i++) await new Promise(r=>setImmediate(r));

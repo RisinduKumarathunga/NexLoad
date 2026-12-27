@@ -13,8 +13,53 @@ async function sendToHost(message) {
   } catch { return { status: "unknown" }; }
 }
 
+// Retain only the headers for the exact outgoing URL, briefly and in memory.
+const downloadHeaders = new Map();
+const pendingDownloadHeaders = new Map();
+if (api.webRequest?.onSendHeaders) {
+  const rememberDownloadHeaders = details => {
+    const namedFile = /\.(pdf|zip|rar|7z|png|jpe?g|mp4|mp3|webm|wav|flac)$/i.test(new URL(details.url).pathname);
+    if (!namedFile && !["main_frame","sub_frame","other","xmlhttprequest"].includes(details.type)) return;
+    const now = Date.now();
+    for (const [url, entry] of downloadHeaders) if (now - entry.time > 30000) downloadHeaders.delete(url);
+    if (downloadHeaders.size >= 128) downloadHeaders.delete(downloadHeaders.keys().next().value);
+    const headers = new Map((details.requestHeaders || []).map(h => [h.name.toLowerCase(), h.value]));
+    const entry = {time:now, context:{
+      referer:headers.get("referer"), user_agent:headers.get("user-agent"), cookie:headers.get("cookie")
+    }};
+    if (namedFile) downloadHeaders.set(details.url, entry);
+    else if (details.requestId) {
+      if (pendingDownloadHeaders.size >= 128) pendingDownloadHeaders.delete(pendingDownloadHeaders.keys().next().value);
+      pendingDownloadHeaders.set(details.requestId, {url:details.url, entry});
+    }
+  };
+  const filter = {urls:["http://*/*","https://*/*"]};
+  // Chromium requires extraHeaders for Cookie and Referer. Some Firefox
+  // versions reject that option, so register without it there.
+  try { api.webRequest.onSendHeaders.addListener(rememberDownloadHeaders, filter, ["requestHeaders", "extraHeaders"]); }
+  catch { api.webRequest.onSendHeaders.addListener(rememberDownloadHeaders, filter, ["requestHeaders"]); }
+  api.webRequest.onHeadersReceived?.addListener(details => {
+    const pending = pendingDownloadHeaders.get(details.requestId);
+    if (!pending) return;
+    pendingDownloadHeaders.delete(details.requestId);
+    const disposition = (details.responseHeaders || []).find(h => h.name.toLowerCase() === "content-disposition")?.value || "";
+    if (pending.url === details.url && Date.now() - pending.entry.time <= 30000 && /^\s*attachment(?:;|$)/i.test(disposition))
+      downloadHeaders.set(details.url, pending.entry);
+  }, filter, ["responseHeaders"]);
+  const forgetPending = details => pendingDownloadHeaders.delete(details.requestId);
+  api.webRequest.onCompleted?.addListener(forgetPending, filter);
+  api.webRequest.onErrorOccurred?.addListener(forgetPending, filter);
+}
+async function downloadContext(url, referrer) {
+  const entry = downloadHeaders.get(url);
+  if (entry && Date.now() - entry.time <= 30000) return entry.context;
+  // Without the actual request, do not guess which cookies the browser sent.
+  const context = await browserContext(url, referrer, false);
+  return context;
+}
+
 // Cookie lookup is restricted to the requested URL. Never log these values.
-async function browserContext(rawUrl, rawReferrer) {
+async function browserContext(rawUrl, rawReferrer, includeCookies = true) {
   const url = new URL(rawUrl);
   let referer;
   try {
@@ -25,7 +70,7 @@ async function browserContext(rawUrl, rawReferrer) {
   } catch {}
   let cookie;
   try {
-    if (api.cookies) {
+    if (includeCookies && api.cookies) {
       const cookies = await api.cookies.getAll({ url: url.href });
       cookie = cookies.filter(c => !c.partitionKey).map(c => c.name + "=" + c.value).join("; ") || undefined;
     }

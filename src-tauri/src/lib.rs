@@ -8,6 +8,7 @@ mod browser_bridge;
 #[cfg(windows)]
 mod capture_verify;
 
+mod browser_http;
 mod drives;
 mod engine;
 mod http;
