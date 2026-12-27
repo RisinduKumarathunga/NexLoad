@@ -2,6 +2,10 @@
 
 NexLoad is a Windows download manager built with Tauri, Rust and React. It supports queued downloads, pause and resume, browser capture, and direct file links.
 
+## Download
+
+[Download the latest Windows release](https://github.com/RisinduKumarathunga/NexLoad/releases/latest).
+
 ## Features
 
 - Download queue with configurable concurrency and speed limits
