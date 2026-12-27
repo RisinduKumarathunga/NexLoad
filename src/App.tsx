@@ -2,6 +2,7 @@ import { Activity, useState } from "react";
 import type { ViewFilter } from "./types";
 import { store, useAppState } from "./lib/store";
 import { useSpeedHistory } from "./hooks/useSpeedHistory";
+import { DropLinks } from "./components/DropLinks";
 import { ClipboardPrompt } from "./components/ClipboardPrompt";
 import { DownloadsView } from "./components/DownloadsView";
 import { Notices } from "./components/Notices";
@@ -64,6 +65,7 @@ export function App() {
         )}
       </main>
 
+      <DropLinks enabled={state.ready} />
       <ClipboardPrompt enabled={!!state.settings?.clipboardMonitor} />
       <Notices notices={state.notices} onDismiss={(id) => store.dismiss(id)} />
     </div>
