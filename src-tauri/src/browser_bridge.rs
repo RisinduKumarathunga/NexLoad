@@ -2,7 +2,7 @@ use crate::{engine::Engine, native_protocol::{self, DownloadRequest}};
 use tokio::io::{AsyncReadExt, AsyncWriteExt};
 use tokio::time::{timeout, Duration};
 
-pub fn start(engine: Engine) {
+pub fn start(engine: Engine, app: tauri::AppHandle) {
     tauri::async_runtime::spawn(async move {
         let mut pipe = match crate::native_pipe::create_server() {
             Ok(pipe) => pipe,
@@ -23,9 +23,24 @@ pub fn start(engine: Engine) {
                 }
                 let mut data = vec![0; size];
                 pipe.read_exact(&mut data).await?;
+                if serde_json::from_slice::<serde_json::Value>(&data).ok().is_some_and(|v| v == serde_json::json!({"version": 1, "kind": "settings"})) {
+                    let mut reply = native_protocol::reply("settings");
+                    reply.capture_types = Some(engine.get_settings().capture_types);
+                    return Ok(reply);
+                }
                 let request = serde_json::from_slice::<DownloadRequest>(&data);
                 let response = match request {
                     Ok(request) if native_protocol::valid_request(&request) => {
+                        if request.kind == "focus" {
+                            let id = uuid::Uuid::parse_str(&request.request_id).expect("validated request ID").to_string();
+                            let matches = engine.shared.inner.lock().unwrap().downloads.iter().any(|entry|
+                                entry.id == id && reqwest::Url::parse(&request.url).is_ok_and(|url| entry.url == url.as_str()));
+                            if matches {
+                                tokio::time::sleep(Duration::from_millis(300)).await;
+                                crate::show_main_window(&app);
+                            }
+                            return Ok(native_protocol::reply(if matches { "accepted" } else { "rejected" }));
+                        }
                         if request.kind == "capture" {
                             let id = uuid::Uuid::parse_str(&request.request_id).expect("validated request ID").to_string();
                             let existing = engine.shared.inner.lock().unwrap().downloads.iter().find(|entry| entry.id == id)
@@ -39,7 +54,7 @@ pub fn start(engine: Engine) {
                         }
                         let id = uuid::Uuid::parse_str(&request.request_id).expect("validated request ID");
                         match engine.add_download_with_id(request.url, None, id).await {
-                            Ok(_) => native_protocol::reply(if request.kind == "capture" { "verified" } else { "accepted" }),
+                            Ok(_) => { crate::show_main_window(&app); native_protocol::reply(if request.kind == "capture" { "verified" } else { "accepted" }) },
                             Err(_) => native_protocol::reply("rejected"),
                         }
                     }

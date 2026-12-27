@@ -20,12 +20,14 @@ pub struct DownloadRequest {
 #[derive(Debug, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Reply {
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub capture_types: Option<Vec<String>>,
     pub version: u8,
     pub status: String,
 }
 
 pub fn reply(status: &str) -> Reply {
-    Reply { version: 1, status: status.to_owned() }
+    Reply { version: 1, status: status.to_owned(), capture_types: None }
 }
 
 pub fn valid_request(request: &DownloadRequest) -> bool {
@@ -34,7 +36,7 @@ pub fn valid_request(request: &DownloadRequest) -> bool {
         return false;
     }
     if request.kind == "capture" && (request.expected_size.is_some_and(|n| n == 0)
-        || !request.file_type.as_deref().is_some_and(|t| matches!(t, "pdf" | "zip" | "png" | "jpg" | "jpeg" | "mp4" | "mp3"))) {
+        || !request.file_type.as_deref().is_some_and(|t| matches!(t, "pdf" | "zip" | "rar" | "7z" | "png" | "jpg" | "jpeg" | "mp4" | "mp3" | "webm" | "wav" | "flac"))) {
         return false;
     }
     match reqwest::Url::parse(&request.url) {

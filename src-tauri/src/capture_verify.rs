@@ -15,6 +15,11 @@ pub async fn verify(client: &reqwest::Client, request: &DownloadRequest) -> bool
     let mime_ok = match kind {
         "pdf" => mime == "application/pdf",
         "zip" => matches!(mime.as_str(), "application/zip" | "application/x-zip-compressed"),
+        "rar" => matches!(mime.as_str(), "application/vnd.rar" | "application/x-rar-compressed"),
+        "7z" => mime == "application/x-7z-compressed",
+        "webm" => matches!(mime.as_str(), "video/webm" | "audio/webm"),
+        "wav" => matches!(mime.as_str(), "audio/wav" | "audio/x-wav" | "audio/vnd.wave"),
+        "flac" => matches!(mime.as_str(), "audio/flac" | "audio/x-flac"),
         "png" => mime == "image/png",
         "jpg" | "jpeg" => mime == "image/jpeg",
         "mp4" => mime == "video/mp4",
@@ -35,6 +40,11 @@ pub async fn verify(client: &reqwest::Client, request: &DownloadRequest) -> bool
     match kind {
         "pdf" => prefix.starts_with(b"%PDF-"),
         "zip" => prefix.starts_with(b"PK\x03\x04") || prefix.starts_with(b"PK\x05\x06"),
+        "rar" => prefix.starts_with(b"Rar!\x1a\x07"),
+        "7z" => prefix.starts_with(b"7z\xbc\xaf\x27\x1c"),
+        "webm" => prefix.starts_with(b"\x1a\x45\xdf\xa3"),
+        "wav" => prefix.starts_with(b"RIFF") && &prefix[8..12] == b"WAVE",
+        "flac" => prefix.starts_with(b"fLaC"),
         "png" => prefix.starts_with(b"\x89PNG\r\n\x1a\n"),
         "jpg" | "jpeg" => prefix.starts_with(b"\xff\xd8\xff"),
         "mp4" => &prefix[4..8] == b"ftyp",

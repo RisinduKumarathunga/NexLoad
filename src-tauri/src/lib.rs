@@ -160,7 +160,7 @@ pub fn run() {
             app.manage(engine.clone());
             engine.start();
             #[cfg(windows)]
-            browser_bridge::start(engine.clone());
+            browser_bridge::start(engine.clone(), handle.clone());
             build_tray(app)?;
             Ok(())
         })
@@ -228,5 +228,33 @@ fn show_main_window(app: &tauri::AppHandle) {
         let _ = window.show();
         let _ = window.unminimize();
         let _ = window.set_focus();
+        #[cfg(windows)]
+        {
+            let _ = app.run_on_main_thread(move || {
+                use windows_sys::Win32::{
+                    System::Threading::{AttachThreadInput, GetCurrentThreadId},
+                    UI::WindowsAndMessaging::{BringWindowToTop, GetForegroundWindow, GetWindowThreadProcessId, SetForegroundWindow, SetWindowPos, HWND_TOPMOST, HWND_NOTOPMOST, SWP_NOMOVE, SWP_NOSIZE, SWP_NOACTIVATE},
+                };
+                if let Ok(handle) = window.hwnd() {
+                    unsafe {
+                        let hwnd = handle.0 as _;
+                        let foreground = GetForegroundWindow();
+                        let foreground_thread = GetWindowThreadProcessId(foreground, std::ptr::null_mut());
+                        let current_thread = GetCurrentThreadId();
+                        let attached = foreground_thread != 0 && foreground_thread != current_thread
+                            && AttachThreadInput(current_thread, foreground_thread, 1) != 0;
+                        BringWindowToTop(hwnd);
+                        SetForegroundWindow(hwnd);
+                        if GetForegroundWindow() != hwnd {
+                            let flags = SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE;
+                            SetWindowPos(hwnd, HWND_TOPMOST, 0, 0, 0, 0, flags);
+                            SetWindowPos(hwnd, HWND_NOTOPMOST, 0, 0, 0, 0, flags);
+                            SetForegroundWindow(hwnd);
+                        }
+                        if attached { AttachThreadInput(current_thread, foreground_thread, 0); }
+                    }
+                }
+            });
+        }
     }
 }

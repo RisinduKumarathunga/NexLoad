@@ -116,6 +116,8 @@ pub struct ProgressEvent {
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct Settings {
+    #[serde(default = "default_capture_types")]
+    pub capture_types: Vec<String>,
     pub start_with_system: bool,
     pub notify_on_complete: bool,
     pub theme: String,
@@ -129,9 +131,13 @@ pub struct Settings {
     pub proxy_url: String,
 }
 
+pub const CAPTURE_TYPES: &[&str] = &["pdf", "zip", "rar", "7z", "png", "jpg", "jpeg", "mp4", "mp3", "webm", "wav", "flac"];
+fn default_capture_types() -> Vec<String> { ["pdf", "zip", "mp4"].map(str::to_owned).to_vec() }
+
 impl Settings {
     pub fn with_defaults(save_dir: String) -> Self {
         Self {
+            capture_types: default_capture_types(),
             start_with_system: true,
             notify_on_complete: true,
             theme: "dark".into(),
@@ -147,6 +153,7 @@ impl Settings {
     }
 
     pub fn normalized(mut self) -> Self {
+        self.capture_types = CAPTURE_TYPES.iter().filter(|t| self.capture_types.iter().any(|v| v.trim().trim_start_matches('.').eq_ignore_ascii_case(t))).map(|t| t.to_string()).collect();
         self.save_dir = self.save_dir.trim().to_string();
         self.proxy_url = self.proxy_url.trim().to_string();
         self.max_concurrent = self.max_concurrent.clamp(1, 10);

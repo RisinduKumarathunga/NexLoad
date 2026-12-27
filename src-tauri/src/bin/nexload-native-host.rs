@@ -18,12 +18,23 @@ fn main() {
 
     let status = (|| -> Result<Reply, &'static str> {
         let origin = std::env::args().nth(1).ok_or("invalid")?;
-        if origin != format!("chrome-extension://{}/", native_protocol::EXTENSION_ID) {
+        let firefox = std::env::args().nth(2).as_deref() == Some("nexload@desktop.nexload")
+            && std::path::Path::new(&origin).file_name().is_some_and(|name| name == "nexload-host-firefox.json");
+        if origin != format!("chrome-extension://{}/", native_protocol::EXTENSION_ID) && !firefox {
             return Err("invalid");
         }
         let frame = native_protocol::read_frame(&mut io::stdin().lock()).map_err(|_| "invalid")?;
-        let request: DownloadRequest = serde_json::from_slice(&frame).map_err(|_| "invalid")?;
-        if !native_protocol::valid_request(&request) { return Err("invalid"); }
+        // A probe never starts or queues a download. It lets the extension
+        // distinguish an unreachable host from a lost handoff reply.
+        if serde_json::from_slice::<serde_json::Value>(&frame).ok().is_some_and(|value|
+            value == serde_json::json!({"version": 1, "kind": "ping"})) {
+            return Ok(native_protocol::reply("ready"));
+        }
+        let settings = serde_json::from_slice::<serde_json::Value>(&frame).ok().is_some_and(|v| v == serde_json::json!({"version": 1, "kind": "settings"}));
+        if !settings {
+            let request: DownloadRequest = serde_json::from_slice(&frame).map_err(|_| "invalid")?;
+            if !native_protocol::valid_request(&request) { return Err("invalid"); }
+        }
         let name = native_pipe::pipe_name().map_err(|_| "unavailable")?;
         let runtime = tokio::runtime::Builder::new_current_thread().enable_all().build().map_err(|_| "unavailable")?;
         runtime.block_on(async {
@@ -54,7 +65,10 @@ async fn connect(name: &str, allow_launch: bool) -> std::io::Result<tokio::net::
     loop {
         match ClientOptions::new().open(name) {
             Ok(client) => {
-                native_pipe::verify_server(&client)?;
+                let app_pid = native_pipe::verify_server(&client);
+                let app_pid = app_pid?;
+                // Delegate foreground permission when Windows permits it.
+                unsafe { windows_sys::Win32::UI::WindowsAndMessaging::AllowSetForegroundWindow(app_pid); }
                 return Ok(client);
             }
             Err(error) => {
@@ -83,7 +97,7 @@ async fn exchange(mut client: tokio::net::windows::named_pipe::NamedPipeClient, 
         let mut data = vec![0; size];
         client.read_exact(&mut data).await?;
         let reply: native_protocol::Reply = serde_json::from_slice(&data)?;
-        if reply.version != 1 || !matches!(reply.status.as_str(), "accepted" | "verified" | "unverified" | "invalid" | "rejected") {
+        if reply.version != 1 || !matches!(reply.status.as_str(), "accepted" | "verified" | "unverified" | "invalid" | "rejected" | "settings") {
             return Err(std::io::Error::new(std::io::ErrorKind::InvalidData, "Invalid reply"));
         }
         Ok(reply)

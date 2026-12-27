@@ -1109,3 +1109,6 @@
     transform: translateY(0) scale(1);
   }
 }
+
+.capture-types { display: flex; flex-wrap: wrap; gap: 8px 14px; }
+.capture-types label { display: inline-flex; align-items: center; gap: 5px; }

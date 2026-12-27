@@ -11,6 +11,8 @@ interface SettingsPageProps {
   onSave: (next: Settings) => Promise<boolean>;
 }
 
+const CAPTURE_TYPES = ["pdf", "zip", "rar", "7z", "png", "jpg", "jpeg", "mp4", "mp3", "webm", "wav", "flac"];
+
 const CONCURRENCY = Array.from({ length: 10 }, (_, i) => i + 1);
 
 function proxyError(mode: ProxyMode, url: string): string | null {
@@ -109,6 +111,20 @@ export function SettingsPage({ settings, onSave }: SettingsPageProps) {
         </SettingRow>
         <SettingRow label="Auto sort into categories" htmlFor="set-autosort">
           <Checkbox id="set-autosort" checked={draft.autoSort} onChange={(e) => patch("autoSort", e.target.checked)} />
+        </SettingRow>
+      </SettingsSection>
+
+      <SettingsSection id="settings-browser" title="Browser capture">
+        <SettingRow label="File types to capture" htmlFor="capture-types" hint="Changes sync to the browser when it checks NexLoad.">
+          <div id="capture-types" className="capture-types">
+            {CAPTURE_TYPES.map((type) => (
+              <label key={type}>
+                <Checkbox checked={draft.captureTypes.includes(type)} onChange={(e) => patch("captureTypes",
+                  e.target.checked ? [...draft.captureTypes, type] : draft.captureTypes.filter((t) => t !== type))} />
+                {type.toUpperCase()}
+              </label>
+            ))}
+          </div>
         </SettingRow>
       </SettingsSection>
 

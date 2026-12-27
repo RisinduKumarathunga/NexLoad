@@ -18,7 +18,7 @@ async function run(overrides = {}, response = "verified", settings) {
       async cancel(id) { calls.push("cancel"); }
     }
   };
-  const sendToHost=async req => { calls.push(req.kind); return {version:1,status:req.kind==="ping"?"ready":response}; };
+  const sendToHost=async req => { calls.push(req.kind); return req.kind==="settings" ? {version:1,status:"settings",capture_types:["pdf","zip","mp4"]} : {version:1,status:response}; };
   vm.runInNewContext(source,{api,sendToHost,URL,crypto:webcrypto,console:{info(){}}});
   let suggested=0;
   assert.equal(listener({id:1,url:"https://example.com/file.pdf",filename:"file.pdf",totalBytes:1024,...overrides},()=>{suggested++;calls.push("suggest");}),true);
@@ -27,7 +27,7 @@ async function run(overrides = {}, response = "verified", settings) {
 }
 test("verified capture cancels only after acceptance",async()=>{
   const r=await run();
-  assert.deepEqual(r.calls,["ping","capture","cancel","suggest"]);
+  assert.deepEqual(r.calls,["settings","capture","cancel","suggest"]);
   assert.equal(r.log.lastCapture,"Captured and verified.");
 });
 test("rejection and unsupported downloads keep the browser suggestion",async()=>{

@@ -1,6 +1,6 @@
 // Brave calls this hook before showing its Save As dialog.
 if (api.runtime.getManifest().permissions.includes("downloads")) {
-  const captureTypes = ["pdf", "zip", "png", "jpg", "jpeg", "mp4", "mp3"];
+  const captureTypes = ["pdf", "zip", "rar", "7z", "png", "jpg", "jpeg", "mp4", "mp3", "webm", "wav", "flac"];
   const captureDefaults = { enabled: true, minMB: 0, types: ["pdf", "zip", "mp4"] };
   let logQueue = Promise.resolve();
   function report(reason) {
@@ -28,12 +28,15 @@ if (api.runtime.getManifest().permissions.includes("downloads")) {
       const type = (name?.match(/\.([a-z0-9]+)$/i)?.[1] ||
         url.pathname.match(/\.([a-z0-9]+)$/i)?.[1] || "").toLowerCase();
       if (!type) return await skip("Skipped unknown file type.");
-      if (!captureTypes.includes(type) || !settings.types.includes(type)) return await skip("File type is not selected.");
+      if (!captureTypes.includes(type)) return await skip("Unsupported file type.");
       const size = Number.isSafeInteger(item.totalBytes) && item.totalBytes > 0 ? item.totalBytes : null;
       if (settings.minMB > 0 && size === null) return await skip("Skipped unknown file size.");
       if (size !== null && size < settings.minMB * 1024 * 1024) return await skip("Below minimum size.");
-      const probe = await sendToHost({ version: 1, kind: "ping" });
-      if (probe?.version !== 1 || probe.status !== "ready") return await skip("NexLoad is unavailable. Browser download kept.");
+      const sync = await sendToHost({ version: 1, kind: "settings" });
+      if (sync?.version !== 1 || sync.status !== "settings" || !Array.isArray(sync.capture_types))
+        return await skip("NexLoad settings unavailable. Browser download kept.");
+      await api.storage.local.set({ syncedCaptureTypes: sync.capture_types });
+      if (!sync.capture_types.includes(type)) return await skip("File type is not selected.");
       const request = { version: 1, kind: "capture", request_id: crypto.randomUUID(),
         url: url.href, file_type: type };
       if (size !== null) request.expected_size = size;

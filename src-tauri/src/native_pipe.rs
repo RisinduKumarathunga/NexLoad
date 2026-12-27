@@ -54,7 +54,7 @@ fn current_sid() -> io::Result<String> {
     process_sid(unsafe { GetCurrentProcess() })
 }
 
-pub fn verify_server(client: &tokio::net::windows::named_pipe::NamedPipeClient) -> io::Result<()> {
+pub fn verify_server(client: &tokio::net::windows::named_pipe::NamedPipeClient) -> io::Result<u32> {
     use std::os::windows::io::AsRawHandle;
     use windows_sys::Win32::System::{
         Pipes::GetNamedPipeServerProcessId,
@@ -72,7 +72,7 @@ pub fn verify_server(client: &tokio::net::windows::named_pipe::NamedPipeClient) 
         if sid? != current_sid()? {
             return Err(io::Error::new(io::ErrorKind::PermissionDenied, "Pipe owner does not match"));
         }
-        Ok(())
+        Ok(pid)
     }
 }
 
