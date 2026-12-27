@@ -30,6 +30,16 @@ fn main() {
             value == serde_json::json!({"version": 1, "kind": "ping"})) {
             return Ok(native_protocol::reply("ready"));
         }
+        let status = serde_json::from_slice::<serde_json::Value>(&frame).ok().is_some_and(|v| v == serde_json::json!({"version": 1, "kind": "status"}));
+        if status {
+            let name = native_pipe::pipe_name().map_err(|_| "unavailable")?;
+            let runtime = tokio::runtime::Builder::new_current_thread().enable_all().build().map_err(|_| "unavailable")?;
+            return runtime.block_on(async {
+                let client = tokio::net::windows::named_pipe::ClientOptions::new().open(name).map_err(|_| "unavailable")?;
+                native_pipe::verify_server(&client).map_err(|_| "unavailable")?;
+                exchange(client, &frame).await.map_err(|_| "unavailable")
+            });
+        }
         let settings = serde_json::from_slice::<serde_json::Value>(&frame).ok().is_some_and(|v| v == serde_json::json!({"version": 1, "kind": "settings"}));
         if !settings {
             let request: DownloadRequest = serde_json::from_slice(&frame).map_err(|_| "invalid")?;
@@ -97,7 +107,7 @@ async fn exchange(mut client: tokio::net::windows::named_pipe::NamedPipeClient, 
         let mut data = vec![0; size];
         client.read_exact(&mut data).await?;
         let reply: native_protocol::Reply = serde_json::from_slice(&data)?;
-        if reply.version != 1 || !matches!(reply.status.as_str(), "accepted" | "verified" | "unverified" | "invalid" | "rejected" | "settings") {
+        if reply.version != 1 || !matches!(reply.status.as_str(), "accepted" | "verified" | "unverified" | "invalid" | "rejected" | "settings" | "connected") {
             return Err(std::io::Error::new(std::io::ErrorKind::InvalidData, "Invalid reply"));
         }
         Ok(reply)

@@ -23,6 +23,9 @@ pub fn start(engine: Engine, app: tauri::AppHandle) {
                 }
                 let mut data = vec![0; size];
                 pipe.read_exact(&mut data).await?;
+                if serde_json::from_slice::<serde_json::Value>(&data).ok().is_some_and(|v| v == serde_json::json!({"version": 1, "kind": "status"})) {
+                    return Ok(native_protocol::reply("connected"));
+                }
                 if serde_json::from_slice::<serde_json::Value>(&data).ok().is_some_and(|v| v == serde_json::json!({"version": 1, "kind": "settings"})) {
                     let mut reply = native_protocol::reply("settings");
                     reply.capture_types = Some(engine.get_settings().capture_types);

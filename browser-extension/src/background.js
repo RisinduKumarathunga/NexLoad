@@ -45,11 +45,10 @@ function showError(message) {
   api.notifications.create({ type: "basic", iconUrl: "icon.png", title: "NexLoad", message });
 }
 
-api.contextMenus.onClicked.addListener(async info => {
-  if (info.menuItemId !== "nexload-download") return;
+async function queueDownload(rawUrl, referrer) {
   let url;
   try {
-    url = new URL(info.srcUrl || info.linkUrl);
+    url = new URL(rawUrl);
     if (!["http:", "https:"].includes(url.protocol) || url.username || url.password) return;
   } catch { return; }
   const probe = await sendToHost({ version: 1, kind: "ping" });
@@ -60,7 +59,7 @@ api.contextMenus.onClicked.addListener(async info => {
     return;
   }
   const request = { version: 1, kind: "download", request_id: crypto.randomUUID(), url: url.href,
-    context: await browserContext(url.href, info.pageUrl) };
+    context: await browserContext(url.href, referrer) };
   let result = await sendToHost(request);
   if (result.status === "unknown") result = await sendToHost(request);
   if (result.version === 1 && result.status === "accepted") return;
@@ -71,6 +70,10 @@ api.contextMenus.onClicked.addListener(async info => {
   showError("NexLoad rejected the download. The browser will download it instead.");
   try { await api.downloads.download({ url: url.href, saveAs: false }); }
   catch { showError("The browser could not start the download either."); }
+}
+api.contextMenus.onClicked.addListener(info => {
+  if (info.menuItemId === "nexload-download") return queueDownload(info.srcUrl || info.linkUrl, info.pageUrl);
 });
 
-if (typeof importScripts === "function") importScripts("capture.js");
+if (typeof importScripts === "function") importScripts("capture.js", "media.js");
+

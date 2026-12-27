@@ -1,8 +1,13 @@
 <!doctype html>
-<html><head><meta charset="utf-8"><title>NexLoad capture</title>
-<style>body{font:14px system-ui;width:250px;padding:12px}label{display:block;margin:8px 0}input[type=number]{width:75px}fieldset{margin-top:10px}</style></head>
-<body><h3>NexLoad capture</h3>
-<label><input id="enabled" type="checkbox"> Capture browser downloads</label>
-<label>Minimum size (MiB) <input id="size" type="number" min="0" max="1048576" step="1"></label>
-<fieldset id="types"><legend>File types</legend></fieldset>
-<p id="status" role="status"></p><p id="last" role="status">Last capture: none</p><script src="popup.js"></script></body></html>
+<html><head><meta charset="utf-8"><title>NexLoad</title>
+<style>
+body{font:14px system-ui;width:320px;padding:14px;color:#202124}h3{margin:0 0 12px}label{display:block;margin:10px 0}
+#connection{font-size:13px}ul{padding:0;list-style:none;max-height:260px;overflow:auto}li{display:flex;gap:8px;align-items:center;margin:8px 0}li span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1}button{cursor:pointer}#refresh{float:right}
+</style></head><body>
+<h3>NexLoad</h3>
+<label><input id="enabled" type="checkbox"> Capture downloads automatically</label>
+<p id="connection" role="status">Checking connection…</p>
+<button id="refresh" type="button">Refresh</button><strong>Direct media on this tab</strong>
+<ul id="links"></ul><p id="empty">No direct media detected.</p>
+<p id="last" role="status"></p>
+<script src="popup.js"></script></body></html>
