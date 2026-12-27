@@ -1,6 +1,6 @@
 import { useSyncExternalStore } from "react";
 import type { Download, Drive, ProgressEvent, Settings } from "../types";
-import type { AddDownloadInput, Backend, BackendEvent } from "./backend";
+import type { AddDownloadInput, Backend, BackendEvent, StartupState } from "./backend";
 import { createTauriBackend } from "./tauriBackend";
 
 export interface Notice {
@@ -181,6 +181,26 @@ class AppStore {
   revealFile(id: string) {
     return this.run(() => this.backend.revealFile(id));
   }
+
+  private updateStartupState = (result: StartupState): StartupState => {
+    if (result.enabled !== null && this.state.settings) {
+      this.set({ settings: { ...this.state.settings, startWithSystem: result.enabled } });
+    }
+    return result;
+  };
+
+  getStartupState = async (): Promise<StartupState> => {
+    try { return this.updateStartupState(await this.backend.getStartupState()); }
+    catch (error) { return { enabled: null, error: messageOf(error) }; }
+  };
+
+  setStartupState = async (enabled: boolean): Promise<StartupState> => {
+    try { return this.updateStartupState(await this.backend.setStartupState(enabled)); }
+    catch (error) {
+      const actual = await this.getStartupState();
+      return { enabled: actual.enabled, error: messageOf(error) };
+    }
+  };
 
   async saveSettings(next: Settings): Promise<boolean> {
     const saved = await this.run(() => this.backend.saveSettings(next));

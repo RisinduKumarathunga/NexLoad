@@ -845,6 +845,15 @@ impl Engine {
         self.shared.inner.lock().unwrap().settings.clone()
     }
 
+    pub async fn record_autostart(&self, enabled: bool) -> Result<(), String> {
+        {
+            let mut inner = self.shared.inner.lock().unwrap();
+            inner.settings.start_with_system = enabled;
+            inner.settings.autostart_initialized = true;
+        }
+        persist_settings(&self.shared).await
+    }
+
     pub async fn save_settings(&self, next: Settings) -> Result<Settings, String> {
         let next = next.normalized();
         if next.save_dir.is_empty() {

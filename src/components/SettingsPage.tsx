@@ -1,4 +1,5 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import type { StartupState } from "../lib/backend";
 import type { FormEvent } from "react";
 import type { ProxyMode, Settings } from "../types";
 import { LIMIT_STEPS, limitIndex, limitLabel } from "../lib/limits";
@@ -9,6 +10,8 @@ import { SettingRow, SettingsSection } from "./SettingsSection";
 interface SettingsPageProps {
   settings: Settings;
   onSave: (next: Settings) => Promise<boolean>;
+  onGetStartup: () => Promise<StartupState>;
+  onSetStartup: (enabled: boolean) => Promise<StartupState>;
 }
 
 const CAPTURE_TYPES = ["pdf", "zip", "rar", "7z", "png", "jpg", "jpeg", "mp4", "mp3", "webm", "wav", "flac"];
@@ -30,10 +33,39 @@ function proxyError(mode: ProxyMode, url: string): string | null {
   return null;
 }
 
-export function SettingsPage({ settings, onSave }: SettingsPageProps) {
+export function SettingsPage({ settings, onSave, onGetStartup, onSetStartup }: SettingsPageProps) {
   const [draft, setDraft] = useState<Settings>(settings);
   const [saving, setSaving] = useState(false);
   const [status, setStatus] = useState("");
+  const [startup, setStartup] = useState<StartupState | null>(null);
+  const [startupBusy, setStartupBusy] = useState(true);
+
+  const applyStartup = (result: StartupState) => {
+    setStartup(result);
+    if (result.enabled !== null) setDraft(prev => ({ ...prev, startWithSystem: result.enabled! }));
+    setStartupBusy(false);
+  };
+
+  useEffect(() => {
+    let active = true;
+    void onGetStartup().then(result => {
+      if (!active) return;
+      setStartup(result);
+      if (result.enabled !== null) setDraft(prev => ({ ...prev, startWithSystem: result.enabled! }));
+      setStartupBusy(false);
+    });
+    return () => { active = false; };
+  }, [onGetStartup]);
+
+  const changeStartup = async (enabled: boolean) => {
+    setStartupBusy(true);
+    applyStartup(await onSetStartup(enabled));
+  };
+
+  const retryStartup = async () => {
+    setStartupBusy(true);
+    applyStartup(await onGetStartup());
+  };
 
   const dirty = JSON.stringify(draft) !== JSON.stringify(settings);
   const folderError = draft.saveDir.trim() ? null : "Choose a folder to save files to.";
@@ -49,7 +81,10 @@ export function SettingsPage({ settings, onSave }: SettingsPageProps) {
     event.preventDefault();
     if (!valid || !dirty) return;
     setSaving(true);
-    const ok = await onSave({ ...draft, saveDir: draft.saveDir.trim(), proxyUrl: draft.proxyUrl.trim() });
+    const next = { ...draft, captureTypes: CAPTURE_TYPES.filter(type => draft.captureTypes.includes(type)),
+      saveDir: draft.saveDir.trim(), proxyUrl: draft.proxyUrl.trim() };
+    const ok = await onSave(next);
+    if (ok) setDraft(next);
     setSaving(false);
     setStatus(ok ? "Settings saved." : "");
   };
@@ -59,12 +94,15 @@ export function SettingsPage({ settings, onSave }: SettingsPageProps) {
       <h1 className="settings-title">Settings</h1>
 
       <SettingsSection id="settings-general" title="General">
-        <SettingRow label="Start NexLoad with Windows" htmlFor="set-startup">
+        <SettingRow label="Start NexLoad with Windows" htmlFor="set-startup"
+          hint="Starts in the system tray when you sign in." error={startup?.error}>
           <Checkbox
             id="set-startup"
             checked={draft.startWithSystem}
-            onChange={(e) => patch("startWithSystem", e.target.checked)}
+            disabled={startupBusy || startup?.enabled == null}
+            onChange={(e) => void changeStartup(e.target.checked)}
           />
+          {startup?.enabled === null && <button type="button" onClick={() => void retryStartup()} disabled={startupBusy}>Retry</button>}
         </SettingRow>
         <SettingRow label="Show notification when done" htmlFor="set-notify">
           <Checkbox
@@ -181,7 +219,7 @@ export function SettingsPage({ settings, onSave }: SettingsPageProps) {
         <span className="settings-status" role="status" aria-live="polite">
           {status}
         </span>
-        <button type="submit" className="button button-primary button-large" disabled={!dirty || !valid || saving}>
+        <button type="submit" className="button button-primary button-large" disabled={!dirty || !valid || saving || startupBusy}>
           {saving ? "Saving..." : "Save changes"}
         </button>
       </div>

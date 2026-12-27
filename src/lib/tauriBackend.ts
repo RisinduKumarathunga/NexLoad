@@ -1,7 +1,7 @@
 import { invoke } from "@tauri-apps/api/core";
 import { listen, type UnlistenFn } from "@tauri-apps/api/event";
 import type { Download, Drive, ProgressEvent, Settings } from "../types";
-import type { AddDownloadInput, Backend, BackendEvent, DownloadSnapshot } from "./backend";
+import type { AddDownloadInput, Backend, BackendEvent, DownloadSnapshot, StartupState } from "./backend";
 
 interface DownloadsChangedPayload {
   revision: number;
@@ -85,6 +85,14 @@ export function createTauriBackend(): Backend {
 
     async revealFile(id: string) {
       await call<void>("reveal_download_file", { id });
+    },
+
+    async getStartupState() {
+      return call<StartupState>("get_startup_state");
+    },
+
+    async setStartupState(enabled: boolean) {
+      return call<StartupState>("set_startup_state", { enabled });
     },
 
     async getSettings() {

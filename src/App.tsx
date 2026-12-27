@@ -42,7 +42,8 @@ export function App() {
         )}
         {state.ready && state.settings && settingsOpen && (
           <SettingsPage
-            key={JSON.stringify(state.settings)}
+            onGetStartup={store.getStartupState}
+            onSetStartup={store.setStartupState}
             settings={state.settings}
             onSave={(next) => store.saveSettings(next)}
           />

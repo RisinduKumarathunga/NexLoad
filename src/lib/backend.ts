@@ -15,6 +15,11 @@ export type BackendEvent =
   | { type: "downloads"; revision: number; downloads: Download[] }
   | { type: "notice"; kind: "info" | "error"; text: string };
 
+export interface StartupState {
+  enabled: boolean | null;
+  error: string | null;
+}
+
 export interface Backend {
   readonly isNative: boolean;
   listDownloads(): Promise<DownloadSnapshot>;
@@ -24,6 +29,8 @@ export interface Backend {
   remove(ids: string[], deleteFiles: boolean): Promise<void>;
   openFile(id: string): Promise<void>;
   revealFile(id: string): Promise<void>;
+  getStartupState(): Promise<StartupState>;
+  setStartupState(enabled: boolean): Promise<StartupState>;
   getSettings(): Promise<Settings>;
   saveSettings(settings: Settings): Promise<Settings>;
   setDownloadLimit(bytesPerSecond: number): Promise<void>;

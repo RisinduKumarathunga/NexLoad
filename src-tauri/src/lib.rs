@@ -14,6 +14,7 @@ mod engine;
 mod http;
 mod limiter;
 mod models;
+mod startup;
 mod storage;
 mod transfer;
 #[cfg(test)]
@@ -66,15 +67,65 @@ async fn remove_downloads(
 }
 
 #[tauri::command]
-async fn get_settings(state: tauri::State<'_, Engine>) -> Result<Settings, String> {
-    Ok(state.get_settings())
+async fn get_settings(
+    app: tauri::AppHandle,
+    state: tauri::State<'_, Engine>,
+) -> Result<Settings, String> {
+    let mut settings = state.get_settings();
+    if let Some(enabled) = startup::read(&app).enabled {
+        settings.start_with_system = enabled;
+    }
+    Ok(settings)
+}
+
+#[tauri::command]
+async fn get_startup_state(
+    app: tauri::AppHandle,
+    state: tauri::State<'_, Engine>,
+) -> Result<startup::StartupState, String> {
+    let mut result = startup::read(&app);
+    if let Some(actual) = result.enabled {
+        let saved = state.get_settings();
+        if actual != saved.start_with_system || !saved.autostart_initialized {
+            if let Err(error) = state.record_autostart(actual).await {
+                result.error = Some(error);
+            }
+        }
+    }
+    Ok(result)
+}
+
+#[tauri::command]
+async fn set_startup_state(
+    app: tauri::AppHandle,
+    enabled: bool,
+    state: tauri::State<'_, Engine>,
+) -> Result<startup::StartupState, String> {
+    let mut result = startup::set(&app, enabled);
+    if let Some(actual) = result.enabled {
+        if let Err(error) = state.record_autostart(actual).await {
+            result.error = Some(match result.error {
+                Some(previous) => format!("{previous} {error}"),
+                None => error,
+            });
+        }
+    }
+    Ok(result)
 }
 
 #[tauri::command]
 async fn save_settings(
     settings: Settings,
+    app: tauri::AppHandle,
     state: tauri::State<'_, Engine>,
 ) -> Result<Settings, String> {
+    // Startup is changed immediately through the OS-backed command.
+    let current = state.get_settings();
+    let mut settings = settings;
+    settings.start_with_system = startup::read(&app)
+        .enabled
+        .unwrap_or(current.start_with_system);
+    settings.autostart_initialized = current.autostart_initialized;
     state.save_settings(settings).await
 }
 
@@ -139,9 +190,18 @@ async fn reveal_download_file(
 pub fn run() {
     let builder = tauri::Builder::default();
     #[cfg(desktop)]
-    let builder = builder.plugin(tauri_plugin_single_instance::init(|app, _, _| {
-        show_main_window(app);
+    let builder = builder.plugin(tauri_plugin_single_instance::init(|app, args, _| {
+        if !startup::is_startup(args.iter()) {
+            show_main_window(app);
+        }
     }));
+    #[cfg(windows)]
+    let builder = builder.plugin(
+        tauri_plugin_autostart::Builder::new()
+            .app_name("NexLoad")
+            .arg(startup::STARTUP_ARG)
+            .build(),
+    );
     let app = builder
         // Opening and revealing files is done from Rust in the commands above. The plugin's
         // JavaScript link handler is disabled and no `opener:*` permission is granted to the
@@ -154,14 +214,38 @@ pub fn run() {
         .plugin(tauri_plugin_notification::init())
         .setup(|app| {
             let handle = app.handle().clone();
-            let engine = Engine::new(&handle).map_err(|error| -> Box<dyn std::error::Error> {
-                error.into()
-            })?;
+            let engine = Engine::new(&handle)
+                .map_err(|error| -> Box<dyn std::error::Error> { error.into() })?;
+            #[cfg(windows)]
+            {
+                let saved = engine.get_settings();
+                // Older versions saved the choice without registering it.
+                let result = if saved.autostart_initialized {
+                    startup::read(&handle)
+                } else {
+                    startup::set(&handle, saved.start_with_system)
+                };
+                if let Some(actual) = result.enabled {
+                    if !saved.autostart_initialized || actual != saved.start_with_system {
+                        if let Err(error) =
+                            tauri::async_runtime::block_on(engine.record_autostart(actual))
+                        {
+                            eprintln!("Could not save startup state: {error}");
+                        }
+                    }
+                }
+                if let Some(error) = result.error {
+                    eprintln!("{error}");
+                }
+            }
             app.manage(engine.clone());
             engine.start();
             #[cfg(windows)]
             browser_bridge::start(engine.clone(), handle.clone());
             build_tray(app)?;
+            if !cfg!(windows) || !startup::is_startup(std::env::args()) {
+                show_main_window(&handle);
+            }
             Ok(())
         })
         .on_window_event(|window, event| {
@@ -182,6 +266,8 @@ pub fn run() {
             resume_downloads,
             remove_downloads,
             get_settings,
+            get_startup_state,
+            set_startup_state,
             save_settings,
             set_download_limit,
             list_drives,
