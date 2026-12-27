@@ -16,6 +16,7 @@ mod limiter;
 mod models;
 mod startup;
 mod file_tools;
+mod clipboard;
 mod storage;
 mod transfer;
 #[cfg(test)]
@@ -128,6 +129,12 @@ async fn save_settings(
         .unwrap_or(current.start_with_system);
     settings.autostart_initialized = current.autostart_initialized;
     state.save_settings(settings).await
+}
+
+#[tauri::command]
+fn clipboard_file_link(state: tauri::State<'_, Engine>) -> Option<String> {
+    if !state.get_settings().clipboard_monitor { return None; }
+    clipboard::file_link()
 }
 
 #[tauri::command]
@@ -287,6 +294,7 @@ pub fn run() {
             save_settings,
             set_download_limit,
             list_drives,
+            clipboard_file_link,
             scan_download_defender,
             download_sha256,
             open_download_file,

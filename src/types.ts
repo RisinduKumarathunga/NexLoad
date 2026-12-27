@@ -39,6 +39,7 @@ export type ProxyMode = "none" | "system" | "custom";
 export interface Settings {
   captureTypes: string[];
   startWithSystem: boolean;
+  clipboardMonitor: boolean;
   notifyOnComplete: boolean;
   theme: "dark";
   language: "en";

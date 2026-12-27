@@ -104,6 +104,9 @@ export function SettingsPage({ settings, onSave, onGetStartup, onSetStartup }: S
           />
           {startup?.enabled === null && <button type="button" onClick={() => void retryStartup()} disabled={startupBusy}>Retry</button>}
         </SettingRow>
+        <SettingRow label="Watch clipboard for file links" htmlFor="set-clipboard" hint="Ask before adding copied file links.">
+          <Checkbox id="set-clipboard" checked={draft.clipboardMonitor} onChange={e => patch("clipboardMonitor", e.target.checked)} />
+        </SettingRow>
         <SettingRow label="Show notification when done" htmlFor="set-notify">
           <Checkbox
             id="set-notify"

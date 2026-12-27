@@ -122,6 +122,8 @@ pub struct Settings {
     pub capture_types_version: u8,
     pub start_with_system: bool,
     #[serde(default)]
+    pub clipboard_monitor: bool,
+    #[serde(default)]
     pub autostart_initialized: bool,
     pub notify_on_complete: bool,
     pub theme: String,
@@ -144,6 +146,7 @@ impl Settings {
             capture_types: default_capture_types(),
             capture_types_version: 1,
             start_with_system: false,
+            clipboard_monitor: false,
             autostart_initialized: true,
             notify_on_complete: true,
             theme: "dark".into(),
