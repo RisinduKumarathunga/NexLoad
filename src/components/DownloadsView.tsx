@@ -4,6 +4,7 @@ import { CATEGORY_LABELS } from "../lib/category";
 import { matchesView } from "../lib/filters";
 import { store } from "../lib/store";
 import { ScanDialog } from "./ScanDialog";
+import { BatchDialog } from "./BatchDialog";
 import { HashDialog } from "./HashDialog";
 import { AddUrlDialog } from "./AddUrlDialog";
 import { DeleteDialog } from "./DeleteDialog";
@@ -49,7 +50,7 @@ export function DownloadsView({
   const [hashId, setHashId] = useState<string | null>(null);
   const [query, setQuery] = useState("");
   const [selected, setSelected] = useState<Set<string>>(() => new Set());
-  const [dialog, setDialog] = useState<"add" | "delete" | null>(null);
+  const [dialog, setDialog] = useState<"add" | "batch" | "delete" | null>(null);
 
   const visible = useMemo(
     () => downloads.filter((d) => matchesView(d, filter, query)),
@@ -72,6 +73,7 @@ export function DownloadsView({
         canPause={pausable.length > 0}
         canDelete={selectedVisible.length > 0}
         hasSelection={selectedVisible.length > 0}
+        onBatch={() => setDialog("batch")}
         onAdd={() => setDialog("add")}
         onResume={() => void store.resume(resumable.map((d) => d.id))}
         onPause={() => void store.pause(pausable.map((d) => d.id))}
@@ -96,6 +98,7 @@ export function DownloadsView({
 
       {scanId && <ScanDialog id={scanId} onClose={() => setScanId(null)} />}
       {hashId && <HashDialog id={hashId} onClose={() => setHashId(null)} />}
+      {dialog === "batch" && <BatchDialog onClose={() => setDialog(null)} />}
       {dialog === "add" && (
         <AddUrlDialog
           saveDir={settings.saveDir}

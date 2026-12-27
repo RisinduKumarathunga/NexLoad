@@ -7,6 +7,7 @@ interface ToolbarProps {
   canDelete: boolean;
   hasSelection: boolean;
   onAdd: () => void;
+  onBatch: () => void;
   onResume: () => void;
   onPause: () => void;
   onDelete: () => void;
@@ -22,6 +23,7 @@ export function Toolbar({
   canDelete,
   hasSelection,
   onAdd,
+  onBatch,
   onResume,
   onPause,
   onDelete,
@@ -37,6 +39,7 @@ export function Toolbar({
         <PlusIcon size={18} strokeWidth={2.6} />
         Add URL
       </button>
+      <button type="button" className="button" onClick={onBatch}>Batch</button>
       <button
         type="button"
         className="button"
