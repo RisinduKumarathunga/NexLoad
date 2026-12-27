@@ -131,6 +131,13 @@ async fn save_settings(
 }
 
 #[tauri::command]
+async fn scan_download_defender(id: String, state: tauri::State<'_, Engine>) -> Result<file_tools::ScanResult, String> {
+    let (_, path) = state.completed_file(&id)?;
+    tauri::async_runtime::spawn_blocking(move || file_tools::scan_defender(&path))
+        .await.map_err(|e| format!("Scan task failed: {e}"))
+}
+
+#[tauri::command]
 async fn download_sha256(id: String, state: tauri::State<'_, Engine>) -> Result<String, String> {
     let (_, path) = state.completed_file(&id)?;
     tauri::async_runtime::spawn_blocking(move || file_tools::sha256(&path)
@@ -280,6 +287,7 @@ pub fn run() {
             save_settings,
             set_download_limit,
             list_drives,
+            scan_download_defender,
             download_sha256,
             open_download_file,
             reveal_download_file

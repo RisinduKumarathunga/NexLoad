@@ -15,6 +15,11 @@ export type BackendEvent =
   | { type: "downloads"; revision: number; downloads: Download[] }
   | { type: "notice"; kind: "info" | "error"; text: string };
 
+export interface ScanResult {
+  status: "clean" | "threat" | "couldNotScan";
+  message: string;
+}
+
 export interface StartupState {
   enabled: boolean | null;
   error: string | null;
@@ -27,6 +32,7 @@ export interface Backend {
   pause(ids: string[]): Promise<void>;
   resume(ids: string[]): Promise<void>;
   remove(ids: string[], deleteFiles: boolean): Promise<void>;
+  scanDefender(id: string): Promise<ScanResult>;
   sha256(id: string): Promise<string>;
   openFile(id: string): Promise<void>;
   revealFile(id: string): Promise<void>;

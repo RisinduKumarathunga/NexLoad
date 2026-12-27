@@ -79,6 +79,8 @@ export function createTauriBackend(): Backend {
       await call<void>("remove_downloads", { ids, deleteFiles });
     },
 
+    async scanDefender(id: string) { return call<import("./backend").ScanResult>("scan_download_defender", { id }); },
+
     async sha256(id: string) { return call<string>("download_sha256", { id }); },
 
     async openFile(id: string) {
