@@ -7,6 +7,8 @@ pub const EXTENSION_ID: &str = "jmkikibijlpcmekananblcbclolgnmli";
 #[derive(Debug, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct DownloadRequest {
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub context: Option<BrowserContext>,
     pub version: u8,
     pub kind: String,
     pub request_id: String,
@@ -15,6 +17,17 @@ pub struct DownloadRequest {
     pub expected_size: Option<u64>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub file_type: Option<String>,
+}
+
+#[derive(Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct BrowserContext {
+    pub referer: Option<String>,
+    pub user_agent: Option<String>,
+    pub cookie: Option<String>,
+}
+impl std::fmt::Debug for BrowserContext {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result { f.write_str("BrowserContext [redacted]") }
 }
 
 #[derive(Debug, Serialize, Deserialize)]
@@ -31,6 +44,10 @@ pub fn reply(status: &str) -> Reply {
 }
 
 pub fn valid_request(request: &DownloadRequest) -> bool {
+    if request.context.as_ref().is_some_and(|c| {
+        [&c.referer, &c.user_agent, &c.cookie].iter().any(|v| v.as_ref().is_some_and(|s| s.len() > 16_384 || reqwest::header::HeaderValue::from_str(s).is_err()))
+            || c.referer.as_ref().is_some_and(|r| !reqwest::Url::parse(r).is_ok_and(|u| matches!(u.scheme(), "http" | "https") && u.username().is_empty() && u.password().is_none()))
+    }) { return false; }
     if request.version != 1 || !matches!(request.kind.as_str(), "download" | "capture" | "focus") || request.url.len() > 16_384
         || !uuid::Uuid::parse_str(&request.request_id).is_ok_and(|id| id.get_version_num() == 4) {
         return false;
@@ -82,7 +99,7 @@ mod tests {
             ("javascript:alert(1)", false),
             ("https://user:pass@example.com/", false),
         ] {
-            assert_eq!(valid_request(&DownloadRequest { version: 1, kind: "download".into(), request_id: uuid::Uuid::new_v4().to_string(), url: url.into(), expected_size: None, file_type: None }), valid);
+            assert_eq!(valid_request(&DownloadRequest { context: None, version: 1, kind: "download".into(), request_id: uuid::Uuid::new_v4().to_string(), url: url.into(), expected_size: None, file_type: None }), valid);
         }
         let mut data = Vec::new();
         write_frame(&mut data, &reply("accepted")).unwrap();

@@ -70,6 +70,7 @@ mod tests {
             socket.write_all(body).await.unwrap();
         });
         let request = DownloadRequest {
+            context: None,
             version: 1, kind: "capture".into(), request_id: uuid::Uuid::new_v4().to_string(),
             url: format!("http://{address}/file.pdf"), expected_size: Some(size), file_type: Some("pdf".into()),
         };

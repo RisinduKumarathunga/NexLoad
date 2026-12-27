@@ -31,6 +31,10 @@ pub fn start(engine: Engine, app: tauri::AppHandle) {
                 let request = serde_json::from_slice::<DownloadRequest>(&data);
                 let response = match request {
                     Ok(request) if native_protocol::valid_request(&request) => {
+                        let client = match request.context.as_ref().map(crate::http::browser_client).transpose() {
+                            Ok(client) => client,
+                            Err(_) => return Ok(native_protocol::reply("invalid")),
+                        };
                         if request.kind == "focus" {
                             let id = uuid::Uuid::parse_str(&request.request_id).expect("validated request ID").to_string();
                             let matches = engine.shared.inner.lock().unwrap().downloads.iter().any(|entry|
@@ -49,11 +53,11 @@ pub fn start(engine: Engine, app: tauri::AppHandle) {
                                 return Ok(native_protocol::reply(if matches { "verified" } else { "rejected" }));
                             }
                         }
-                        if request.kind == "capture" && !crate::capture_verify::verify(&engine.shared.client, &request).await {
+                        if request.kind == "capture" && !crate::capture_verify::verify(client.as_ref().unwrap_or(&engine.shared.client), &request).await {
                             return Ok(native_protocol::reply("unverified"));
                         }
                         let id = uuid::Uuid::parse_str(&request.request_id).expect("validated request ID");
-                        match engine.add_download_with_id(request.url, None, id).await {
+                        match engine.add_download_with_client(request.url, None, id, client).await {
                             Ok(_) => { crate::show_main_window(&app); native_protocol::reply(if request.kind == "capture" { "verified" } else { "accepted" }) },
                             Err(_) => native_protocol::reply("rejected"),
                         }

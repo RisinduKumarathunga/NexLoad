@@ -77,6 +77,7 @@ pub(crate) fn test_shared(dir: &Path) -> (Arc<Shared>, mpsc::UnboundedReceiver<U
 
 pub(crate) fn queued_entry(id: &str, url: &str, dir: &Path, file_name: &str) -> DownloadEntry {
     DownloadEntry {
+        browser_client: None,
         id: id.to_string(),
         url: url.to_string(),
         file_name: file_name.to_string(),

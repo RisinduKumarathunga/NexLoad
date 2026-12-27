@@ -38,7 +38,7 @@ if (api.runtime.getManifest().permissions.includes("downloads")) {
       await api.storage.local.set({ syncedCaptureTypes: sync.capture_types });
       if (!sync.capture_types.includes(type)) return await skip("File type is not selected.");
       const request = { version: 1, kind: "capture", request_id: crypto.randomUUID(),
-        url: url.href, file_type: type };
+        url: url.href, file_type: type, context: await browserContext(url.href, item.referrer) };
       if (size !== null) request.expected_size = size;
       let reply = await sendToHost(request);
       if (reply?.status === "unknown") reply = await sendToHost(request);

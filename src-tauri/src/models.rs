@@ -307,6 +307,8 @@ pub fn downloaded_from_segments(segments: &[Segment]) -> u64 {
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct DownloadEntry {
+    #[serde(skip)]
+    pub browser_client: Option<reqwest::Client>,
     pub id: String,
     pub url: String,
     pub file_name: String,

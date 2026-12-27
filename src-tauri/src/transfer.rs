@@ -161,7 +161,8 @@ async fn execute(
     cancel: &CancellationToken,
 ) -> Result<u64, TransferError> {
     let snapshot = active_entry(shared, id, generation).ok_or(TransferError::Cancelled)?;
-    let probe = http::probe(&shared.client, &snapshot.url, cancel).await?;
+    let client = snapshot.browser_client.as_ref().unwrap_or(&shared.client);
+    let probe = http::probe(client, &snapshot.url, cancel).await?;
     let prepared = match prepare_transfer(shared, id, generation, &snapshot, &probe).await? {
         Some(prepared) => prepared,
         None => return Err(TransferError::Cancelled),
@@ -636,9 +637,9 @@ async fn run_single_stream(
     cancel: &CancellationToken,
 ) -> Result<u64, TransferError> {
     let resume_request = offset > 0;
-    let mut request = shared
-        .client
-        .get(url)
+    let client = active_entry(shared, id, generation).ok_or(TransferError::Cancelled)?.browser_client
+        .unwrap_or_else(|| shared.client.clone());
+    let mut request = client.get(url)
         .header(ACCEPT_ENCODING, "identity");
     if resume_request {
         request = request.header(RANGE, format!("bytes={offset}-"));
@@ -800,9 +801,9 @@ async fn range_segment_worker(
         return Ok(());
     }
 
-    let mut request = shared
-        .client
-        .get(&url)
+    let client = active_entry(&shared, &id, generation).ok_or(TransferError::Cancelled)?.browser_client
+        .unwrap_or_else(|| shared.client.clone());
+    let mut request = client.get(&url)
         .header(ACCEPT_ENCODING, "identity")
         .header(RANGE, format!("bytes={start}-{end}"));
     if let Some(if_range) = validator.as_ref().and_then(Validator::if_range) {

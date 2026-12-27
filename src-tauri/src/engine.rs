@@ -612,6 +612,12 @@ impl Engine {
         file_name: Option<String>,
         request_id: Uuid,
     ) -> Result<Download, String> {
+        self.add_download_with_client(url, file_name, request_id, None).await
+    }
+
+    pub async fn add_download_with_client(
+        &self, url: String, file_name: Option<String>, request_id: Uuid, browser_client: Option<Client>,
+    ) -> Result<Download, String> {
         let url = validate_download_url(&url)?;
         let explicit = file_name
             .map(|name| name.trim().to_string())
@@ -634,6 +640,7 @@ impl Engine {
                 };
             }
             let entry = DownloadEntry {
+                browser_client,
                 id: id.clone(),
                 url,
                 file_name: initial_name.clone(),
