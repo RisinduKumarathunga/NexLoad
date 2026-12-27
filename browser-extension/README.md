@@ -1,21 +1,43 @@
 # NexLoad browser integration
 
-Chrome and Edge share the fixed development extension ID "jmkikibijlpcmekananblcbclolgnmli". The manifest contains a public key that keeps the unpacked ID stable.
+The builds share background, capture, popup and media controls. Automatic capture is on by default. Use the popup to toggle capture and NexLoad Settings to choose file types.
 
-## Installed Windows release
+## Build and install
 
-From the project root, run .\browser-extension\scripts\build-release.ps1. The script builds the frontend and release binaries, then creates a per-user NSIS installer under src-tauri/target/release/bundle/nsis. Run that installer to register the native host for Chrome and Edge. The host and NexLoad are installed together. The installer removes its own registration on uninstall.
+From the project root, run:
 
-Build the extension with node browser-extension/build.mjs. In chrome://extensions or edge://extensions, enable Developer mode and load browser-extension/dist/chrome or browser-extension/dist/edge. Reload the extension after rebuilding it.
+    node browser-extension/build.mjs
+    .\browser-extension\scripts\build-release.ps1
 
-Right-click an HTTP or HTTPS link, image or video and select Download with NexLoad. The native host starts the installed app when needed and waits for its pipe. Retries use the same request ID to avoid adding the download twice.
+Run the installer in src-tauri/target/release/bundle/nsis. It installs the release app and native host together and registers the host for the current user. Uninstall removes registrations owned by that installation.
 
-If NexLoad cannot confirm the request, the extension shows an error and asks the browser to download the URL. A lost acknowledgment after acceptance can still leave both a NexLoad download and a browser download.
+For testing, load the matching directory under browser-extension/dist:
 
-## Local development
+- Brave, Chrome and Edge — open the browser's extensions page, enable Developer mode and select Load unpacked.
+- Firefox — open about:debugging#/runtime/this-firefox, select Load Temporary Add-on and choose dist/firefox/manifest.json. A temporary add-on is removed when Firefox exits. Persistent distribution requires Mozilla signing.
 
-Run npm run build, node browser-extension/build.mjs and cargo build --manifest-path src-tauri/Cargo.toml --release --bins. The release app uses the built frontend. A debug app requires the Vite dev server.
+Reload the extension after rebuilding. Chromium development builds use the fixed ID jmkikibijlpcmekananblcbclolgnmli. Firefox uses nexload@desktop.nexload. Store distribution must preserve the configured ID or update the native manifests and host allowlist.
 
-For a workspace test registration, run .\browser-extension\scripts\native-host.ps1 -Action Register. It defaults to the release binaries and refuses to replace an installed registration. Remove the workspace registration with -Action Unregister. Use -HostDirectory to select another binary directory.
+## Registration
 
-The host sends HTTP and HTTPS URLs without embedded credentials. It does not send cookies or browser session headers. Automatic capture, Brave and Firefox are planned for later stages.
+The script uses the installed release directory by default. Run:
+
+    .\browser-extension\scripts\browser-integration.ps1 -Action Check
+    .\browser-extension\scripts\browser-integration.ps1 -Action Register
+    .\browser-extension\scripts\browser-integration.ps1 -Action Unregister
+
+Use -Browser Brave, Chrome, Edge or Firefox to select a browser. Brave and Chrome share the Chrome registry key on the tested Brave installation, so unregistering either removes their shared registration. Use -InstallDirectory for a different installed location. Hosts under target are rejected.
+
+## Behavior and limits
+
+Right-click a link, image or video and select Download with NexLoad. Direct HTTP audio and video sources also have a Download with NexLoad button. Blob sources, streaming manifests, detected encrypted media and YouTube are excluded from these page controls.
+
+The extension checks eligible downloads in the filename hook. NexLoad verifies the response content type, signature and size when available. The browser download is canceled only after verification. Otherwise the extension calls the browser's filename suggestion and records the reason in the popup's last-capture status and local capture log.
+
+The popup shows the desktop connection and direct media observed on the active tab. File type selections sync from NexLoad when an eligible download is checked. The extension uses browser cookie access only for the requested URL. Referer, User-Agent and cookies are passed to NexLoad for that URL. Cookie values are never logged or saved with download history. Requests with cookies or a Referer do not follow redirects, and browser authentication is not retained after restarting NexLoad. POST, blob, single-use and protected downloads may remain in the browser.
+
+The browser controls security prompts. Verification makes a separate request, which can consume a single-use link. Install matching versions of the desktop app and native host before testing capture or connection status.
+
+## Tests
+
+Run node --test browser-extension/tests/*.test.mjs and cargo test --manifest-path src-tauri/Cargo.toml. The isolated Brave checks are node browser-extension/scripts/test-filename-brave.mjs, node browser-extension/scripts/test-popup-brave.mjs and node browser-extension/scripts/test-content-brave.mjs. The filename check enables Brave’s ask-where-to-save preference in its temporary profile. The first two checks require a matching installed native host and desktop app for full connection verification. The older test-capture.mjs harness also tests foreground behavior. It requires the installed release and Brave, and NexLoad must be closed before starting. It creates test downloads in the configured NexLoad download folder and browser download folder. Add --ask after the browser executable and extension directory to test the browser's ask setting.

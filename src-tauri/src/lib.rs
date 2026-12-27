@@ -1,4 +1,3 @@
-#[cfg(windows)]
 #[allow(dead_code)]
 mod native_protocol;
 #[cfg(windows)]

@@ -64,6 +64,10 @@ api.runtime.onMessage.addListener((message, sender, respond) => {
     return true;
   }
   if (message?.type === "nexload-download") {
+    if (restrictedMediaUrl(message.url) || restrictedMediaUrl(sender?.url) || restrictedMediaUrl(sender?.tab?.url) ||
+        /\.(m3u8|mpd|m4s|ts)$/i.test((() => { try { return new URL(message.url).pathname; } catch { return ""; } })())) {
+      respond({ok:false}); return false;
+    }
     void queueDownload(message.url, message.referrer || sender?.tab?.url).then(() => respond({ok:true}), () => respond({ok:false}));
     return true;
   }

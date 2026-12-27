@@ -8,7 +8,7 @@ pub async fn verify(client: &reqwest::Client, request: &DownloadRequest) -> bool
         Ok(response) if response.status() == reqwest::StatusCode::OK => response,
         _ => return false,
     };
-    if !response.content_length().is_some_and(|size| size > 0 && request.expected_size.is_none_or(|expected| expected == size)) { return false; }
+    if !response.content_length().is_some_and(|size| size > 0 && request.expected_size.map_or(true, |expected| expected == size)) { return false; }
     let mime = response.headers().get(reqwest::header::CONTENT_TYPE)
         .and_then(|v| v.to_str().ok()).unwrap_or("")
         .split(';').next().unwrap_or("").trim().to_ascii_lowercase();
