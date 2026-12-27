@@ -8,6 +8,7 @@ interface DownloadContextMenuProps {
   download: Download;
   x: number;
   y: number;
+  onInspect: (id: string) => void;
   onOpenFile: (id: string) => void;
   onRevealFile: (id: string) => void;
   onClose: (restoreFocus?: boolean) => void;
@@ -17,6 +18,7 @@ export function DownloadContextMenu({
   download,
   x,
   y,
+  onInspect,
   onOpenFile,
   onRevealFile,
   onClose,
@@ -112,6 +114,8 @@ export function DownloadContextMenu({
           Available once the download is complete.
         </p>
       )}
+      <button type="button" role="menuitem" className="context-menu-item" disabled={!completed}
+        onClick={() => run(onInspect)}>Verify SHA-256</button>
       <button
         type="button"
         role="menuitem"

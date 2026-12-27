@@ -27,6 +27,7 @@ export interface Backend {
   pause(ids: string[]): Promise<void>;
   resume(ids: string[]): Promise<void>;
   remove(ids: string[], deleteFiles: boolean): Promise<void>;
+  sha256(id: string): Promise<string>;
   openFile(id: string): Promise<void>;
   revealFile(id: string): Promise<void>;
   getStartupState(): Promise<StartupState>;

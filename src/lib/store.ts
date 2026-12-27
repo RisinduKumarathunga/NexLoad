@@ -174,6 +174,8 @@ class AppStore {
     return this.run(() => this.backend.remove(ids, deleteFiles));
   }
 
+  sha256(id: string) { return this.backend.sha256(id); }
+
   openFile(id: string) {
     return this.run(() => this.backend.openFile(id));
   }

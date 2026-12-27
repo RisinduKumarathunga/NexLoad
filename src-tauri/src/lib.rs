@@ -15,6 +15,7 @@ mod http;
 mod limiter;
 mod models;
 mod startup;
+mod file_tools;
 mod storage;
 mod transfer;
 #[cfg(test)]
@@ -127,6 +128,14 @@ async fn save_settings(
         .unwrap_or(current.start_with_system);
     settings.autostart_initialized = current.autostart_initialized;
     state.save_settings(settings).await
+}
+
+#[tauri::command]
+async fn download_sha256(id: String, state: tauri::State<'_, Engine>) -> Result<String, String> {
+    let (_, path) = state.completed_file(&id)?;
+    tauri::async_runtime::spawn_blocking(move || file_tools::sha256(&path)
+        .map_err(|e| format!("Could not hash the file: {e}")))
+        .await.map_err(|e| format!("Hash task failed: {e}"))?
 }
 
 #[tauri::command]
@@ -271,6 +280,7 @@ pub fn run() {
             save_settings,
             set_download_limit,
             list_drives,
+            download_sha256,
             open_download_file,
             reveal_download_file
         ])

@@ -3,6 +3,7 @@ import type { Download, Settings, ViewFilter } from "../types";
 import { CATEGORY_LABELS } from "../lib/category";
 import { matchesView } from "../lib/filters";
 import { store } from "../lib/store";
+import { HashDialog } from "./HashDialog";
 import { AddUrlDialog } from "./AddUrlDialog";
 import { DeleteDialog } from "./DeleteDialog";
 import { DownloadTable } from "./DownloadTable";
@@ -43,6 +44,7 @@ export function DownloadsView({
   downloadHistory,
   uploadHistory,
 }: DownloadsViewProps) {
+  const [hashId, setHashId] = useState<string | null>(null);
   const [query, setQuery] = useState("");
   const [selected, setSelected] = useState<Set<string>>(() => new Set());
   const [dialog, setDialog] = useState<"add" | "delete" | null>(null);
@@ -83,11 +85,13 @@ export function DownloadsView({
         selected={selected}
         onSelectionChange={setSelected}
         onDeleteRequest={() => setDialog("delete")}
+        onInspect={setHashId}
         onOpenFile={(id) => void store.openFile(id)}
         onRevealFile={(id) => void store.revealFile(id)}
         emptyMessage={emptyMessage(filter, query)}
       />
 
+      {hashId && <HashDialog id={hashId} onClose={() => setHashId(null)} />}
       {dialog === "add" && (
         <AddUrlDialog
           saveDir={settings.saveDir}

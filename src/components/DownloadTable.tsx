@@ -11,6 +11,7 @@ interface DownloadTableProps {
   downloads: Download[];
   selected: Set<string>;
   onSelectionChange: (next: Set<string>) => void;
+  onInspect: (id: string) => void;
   onDeleteRequest: () => void;
   onOpenFile: (id: string) => void;
   onRevealFile: (id: string) => void;
@@ -124,6 +125,7 @@ export function DownloadTable({
   downloads,
   selected,
   onSelectionChange,
+  onInspect,
   onDeleteRequest,
   onOpenFile,
   onRevealFile,
@@ -249,6 +251,7 @@ export function DownloadTable({
           y={menu.y}
           onOpenFile={onOpenFile}
           onRevealFile={onRevealFile}
+          onInspect={onInspect}
           onClose={closeMenu}
         />
       )}
