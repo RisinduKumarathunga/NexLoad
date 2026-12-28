@@ -32,7 +32,7 @@
 
 ## ✨ Features
 
-<img src="assets/features.svg" width="100%" alt="Smart queue: Configurable concurrency and speed limits; Browser integration: Chromium-based browsers and Firefox; File safety: SHA-256 verification and Microsoft Defender scans for completed files; Quick add: Optional clipboard prompts, link and text-list drag and drop, batch ranges; Windows friendly: Tray startup and signed application updates when configured">
+<img src="assets/features.svg" width="100%" alt="Smart queue: Configurable concurrency and speed limits; Browser integration: Automatically captures downloads in Chromium-based browsers and Firefox; File safety: SHA-256 verification and Microsoft Defender scans for completed files; Quick add: Optional clipboard prompts, link and text-list drag and drop, batch ranges; Windows friendly: Tray startup and signed application updates when configured; Multi-connection downloads: up to 8 connections for large files; Lightweight: Tauri and Rust with WebView2; Customizable: capture file types, speed limits, concurrency and auto sorting">
 
 <img src="assets/divider.svg" width="100%" alt="">
 
