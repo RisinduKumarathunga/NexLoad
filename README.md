@@ -18,9 +18,33 @@
 
 <img src="assets/divider.svg" width="100%" alt="">
 
+## 📸 Screenshots
+
+<p align="center">
+  <img src="assets/screenshots/main.png" width="90%" alt="NexLoad main window showing all downloads">
+</p>
+
+<p align="center">
+  <img src="assets/screenshots/completed.png" width="90%" alt="NexLoad completed downloads view">
+</p>
+
+<img src="assets/divider.svg" width="100%" alt="">
+
 ## ✨ Features
 
 <img src="assets/features.svg" width="100%" alt="Smart queue: Configurable concurrency and speed limits; Browser integration: Chromium-based browsers and Firefox; File safety: SHA-256 verification and Microsoft Defender scans for completed files; Quick add: Optional clipboard prompts, link and text-list drag and drop, batch ranges; Windows friendly: Tray startup and signed application updates when configured">
+
+<img src="assets/divider.svg" width="100%" alt="">
+
+## 📥 Installation
+
+**Requirements:** Windows 10 or 11 with Microsoft Edge WebView2.
+
+1. Download the installer from the [latest release](https://github.com/RisinduKumarathunga/NexLoad/releases/latest).
+2. Run it and follow the setup steps.
+3. Open NexLoad, click **Add URL** and paste a download link.
+
+To capture downloads from your browser, see [Browser integration](browser-extension/README.md).
 
 <img src="assets/divider.svg" width="100%" alt="">
 
@@ -52,6 +76,12 @@ cargo test --manifest-path src-tauri/Cargo.toml --lib
 Signed release builds require the updater configuration and signing key described in [the release guide](docs-updates.md). The release script builds the app and native host together and creates an NSIS installer.
 
 For browser extension setup, capture behavior, registration and browser-specific testing, see [Browser integration](browser-extension/README.md). Load the matching extension build and install the matching desktop application and native host.
+
+<img src="assets/divider.svg" width="100%" alt="">
+
+## 🐞 Issues and contributing
+
+Found a bug or have an idea? [Open an issue](https://github.com/RisinduKumarathunga/NexLoad/issues) with your Windows version, NexLoad version and steps to reproduce it. Pull requests are welcome.
 
 <img src="assets/divider.svg" width="100%" alt="">
 
