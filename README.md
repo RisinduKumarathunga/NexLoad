@@ -1,5 +1,7 @@
 <div align="center">
 
+<img src="assets/logo.svg" width="120" alt="NexLoad logo">
+
 <img src="assets/banner.svg" alt="NexLoad, a Windows download manager" width="100%">
 
 <br>
@@ -21,11 +23,15 @@
 ## 📸 Screenshots
 
 <p align="center">
-  <img src="assets/screenshots/main.png" width="90%" alt="NexLoad main window showing all downloads">
+  <img src="assets/screenshots/main.png" width="90%" alt="NexLoad main window with download speed graph">
 </p>
 
 <p align="center">
-  <img src="assets/screenshots/completed.png" width="90%" alt="NexLoad completed downloads view">
+  <img src="assets/screenshots/paused.png" width="90%" alt="NexLoad paused downloads view">
+</p>
+
+<p align="center">
+  <img src="assets/screenshots/all-downloads.png" width="90%" alt="NexLoad list of all downloads">
 </p>
 
 <img src="assets/divider.svg" width="100%" alt="">
